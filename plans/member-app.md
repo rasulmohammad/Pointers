@@ -258,6 +258,19 @@ Test on your end: open https://pointerss.netlify.app on a phone. Pick a card, tu
 
 Test on your end: open the app, walk toward a partner. The pop-up shows one time. Stay 2 minutes at the place. The network tab shows one "visited" event.
 
+### Sat Dec 12, task 5: demo mode
+
+- Done: `recorder.ts`, `replay.ts`, `DemoControls.tsx` (under "Demo mode" at the end of the Nearby screen).
+- Every live position is saved with its timestamp in `localStorage` (up to 5,000 points). Replayed points are not saved again.
+- Export downloads the route as JSON. Import reads a route file (another device works).
+- Replay sends the points into `onPosition()` with the original timestamps and time gaps, at 1x or 2x. Replay stops live GPS first.
+- A new walk (live start or replay) resets the position history and the "one nudge for each place" list. So a replay shows the same pop-up again.
+- Vitest: a recorded walk, exported and imported, replays at 1x and 2x with the same ranking at each point, the same pop-up and the same visit.
+- Browser: 7 live points recorded, then "Replay 2x": same list order at all 7 points, same pop-up, one near event.
+- Limits: the route keeps adding points across walks until "Delete recorded route". Delete it before the filmed walk. "Don't ask here" also blocks the pop-up in a replay.
+
+Test on your end: before the filmed walk, open "Demo mode" and delete the old route. Walk with location on. Export the route. Tap "Replay 2x". The same pop-up shows.
+
 ### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.

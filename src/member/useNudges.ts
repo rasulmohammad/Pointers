@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RankedPlace } from "../lib/ranking";
 import { postEvent } from "./api";
-import type { GeoPoint } from "./location";
+import { onWalkStart, type GeoPoint } from "./location";
 import { initialVisitState, loadDontAsk, nudgeReason, pickNudge, saveDontAsk, stepVisit } from "./nudges";
 
 // Guess: the demo member from lib/fakes. Replace when the app has sign-in.
@@ -30,6 +30,19 @@ export function useNudges({ ranked, here, memberId = DEMO_MEMBER_ID }: UseNudges
   const dontAsk = useRef<Set<string>>(loadDontAsk());
   const [nudge, setNudge] = useState<NudgeView | null>(null);
   const open = useRef(false);
+
+  // A new walk (live start or replay) clears the "sent" and "visited" lists.
+  useEffect(
+    () =>
+      onWalkStart(() => {
+        sent.current = new Set();
+        visited.current = new Set();
+        visitState.current = initialVisitState;
+        open.current = false;
+        setNudge(null);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!here) return;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { startLiveLocation, subscribe, type GeoPoint, type LocationError } from "./location";
+import { onWalkStart, startLiveLocation, startWalk, subscribe, type GeoPoint, type LocationError } from "./location";
 
 export type LocationStatus = "idle" | "asking" | "live" | "error";
 
@@ -34,6 +34,8 @@ export function useLiveLocation(): LiveLocation {
     [],
   );
 
+  useEffect(() => onWalkStart(() => setUpdates(0)), []);
+
   const stop = useCallback(() => {
     stopRef.current?.();
     stopRef.current = null;
@@ -44,6 +46,7 @@ export function useLiveLocation(): LiveLocation {
     stopRef.current?.();
     setStatus("asking");
     setError(null);
+    startWalk();
     stopRef.current = startLiveLocation((err) => {
       // A timeout does not stop the watch. Keep the last position and keep waiting.
       if (err.kind === "timeout") {

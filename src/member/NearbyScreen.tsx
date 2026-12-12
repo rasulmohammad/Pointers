@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
+import { DemoControls } from "./DemoControls";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
 import { nudgeWhere } from "./nudges";
@@ -114,6 +115,8 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
         <Button variant="ghost" block onClick={onChangeCards}>
           Change linked cards
         </Button>
+
+        <DemoControls onStopLive={location.stop} />
       </section>
 
       <NudgePopup

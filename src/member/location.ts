@@ -39,6 +39,24 @@ export function subscribe(listener: Listener): () => void {
   };
 }
 
+// ---------- Walk start ----------
+// A walk is one live session or one replay. Listeners reset walk state, for example
+// the position history and the "one nudge for each place in each walk" list.
+// So a replay after a live walk gives the same pop-ups as the live walk.
+
+const walkListeners = new Set<() => void>();
+
+export function startWalk(): void {
+  for (const listener of walkListeners) listener();
+}
+
+export function onWalkStart(listener: () => void): () => void {
+  walkListeners.add(listener);
+  return () => {
+    walkListeners.delete(listener);
+  };
+}
+
 /** Converts a browser position to a GeoPoint. */
 export function toGeoPoint(pos: GeolocationPosition, source: PositionSource = "live"): GeoPoint {
   return {

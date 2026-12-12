@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Card, PlaceWithRewards } from "../../lib/contract";
-import { subscribe, type GeoPoint } from "./location";
+import { onWalkStart, subscribe, type GeoPoint } from "./location";
 import { computeNearby, pushHistory, type NearbyResult } from "./nearby";
 
 interface UseNearbyArgs {
@@ -22,6 +22,15 @@ export function useNearby({ places, cards, linkedCardIds }: UseNearbyArgs): Near
       subscribe((point) => {
         historyRef.current = pushHistory(historyRef.current, point);
         setHistory(historyRef.current);
+      }),
+    [],
+  );
+
+  useEffect(
+    () =>
+      onWalkStart(() => {
+        historyRef.current = [];
+        setHistory([]);
       }),
     [],
   );
