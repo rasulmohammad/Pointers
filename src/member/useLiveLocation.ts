@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { startLiveLocation, subscribe, type GeoPoint, type LocationError } from "./location";
+
+export type LocationStatus = "idle" | "asking" | "live" | "error";
+
+export interface LiveLocation {
+  status: LocationStatus;
+  position: GeoPoint | null;
+  error: LocationError | null;
+  /** Number of positions received since start. Helps to see GPS updates on the walk. */
+  updates: number;
+  /** Call only from a tap handler. */
+  start: () => void;
+  stop: () => void;
+}
+
+/** Reads the shared position stream. Live GPS starts only when start() runs. */
+export function useLiveLocation(): LiveLocation {
+  const [status, setStatus] = useState<LocationStatus>("idle");
+  const [position, setPosition] = useState<GeoPoint | null>(null);
+  const [error, setError] = useState<LocationError | null>(null);
+  const [updates, setUpdates] = useState(0);
+  const stopRef = useRef<(() => void) | null>(null);
+
+  // Listen to every position, live or replay.
+  useEffect(
+    () =>
+      subscribe((point) => {
+        setPosition(point);
+        setUpdates((n) => n + 1);
+        setStatus("live");
+        setError(null);
+      }),
+    [],
+  );
+
+  const stop = useCallback(() => {
+    stopRef.current?.();
+    stopRef.current = null;
+    setStatus("idle");
+  }, []);
+
+  const start = useCallback(() => {
+    stopRef.current?.();
+    setStatus("asking");
+    setError(null);
+    stopRef.current = startLiveLocation((err) => {
+      // A timeout does not stop the watch. Keep the last position and keep waiting.
+      if (err.kind === "timeout") {
+        setError(err);
+        return;
+      }
+      setError(err);
+      setStatus("error");
+    });
+  }, []);
+
+  useEffect(() => () => stopRef.current?.(), []);
+
+  return { status, position, error, updates, start, stop };
+}
