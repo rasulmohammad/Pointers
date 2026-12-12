@@ -10,7 +10,15 @@ A project for EEG/HACK, a hackathon at the Bilt office in New York, December 11 
 
 ## Commands
 
-None yet. Add setup, run, test and lint once the stack is chosen.
+Stack: React with Vite, TypeScript, Netlify Functions. Node 22.
+
+- Setup: `npm install`. Copy `.env.example` to `.env`.
+- Run the app: `npm run dev`.
+- Build: `npm run build`. Output goes to `dist/`.
+- Test: `npm run test`.
+- Lint: `npm run lint`.
+- Before every push: `npm run check` (lint, types, tests).
+- Functions live in `netlify/functions/`. The health check is `/api/health`.
 
 ## Hard rules
 
@@ -35,6 +43,7 @@ Write explanations, technical discussion and docs in ASD-STE100 Simplified Techn
 - `docs/DESIGN.md`: the agreed product design. It is the source of truth for scope, screens, data model, scoring and timeline. Read before you plan or build a feature.
 - `docs/VISION.md`: who it is for and the problem. Read before product decisions.
 - `docs/HACKATHON.md`: deadlines, rules, tracks and judging criteria. Read before you plan scope or submit.
+- `docs/CREDITS.md`: how to get API credits and keys for Netlify, String, Whop and Bilt. Read before you set up an account.
 - `docs/brand.md`: brand and design tokens. Read before UI work.
 
 ## Agents
