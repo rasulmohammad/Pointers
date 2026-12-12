@@ -1,9 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RulesResponse } from "../../lib/contract";
+
+// Stub database: records each query and returns what the test sets.
+const db = vi.hoisted(() => ({
+  calls: [] as { text: string; params: unknown[] }[],
+  result: (): unknown => [],
+}));
+vi.mock("@netlify/database", () => ({
+  getDatabase: () => ({
+    sql: (strings: TemplateStringsArray, ...params: unknown[]) => {
+      db.calls.push({ text: strings.join("?"), params });
+      return Promise.resolve().then(() => db.result());
+    },
+  }),
+}));
+
 import rules from "../functions/rules";
 
 const good = {
-  merchant_id: "p1",
+  merchant_id: "nyc-1",
   target_group: "lapsed_regular",
   offer_type: "free_item",
   offer_value: "Free dessert",
@@ -15,14 +30,41 @@ const good = {
 const post = (body: unknown) =>
   rules(new Request("http://localhost/api/rules", { method: "POST", body: JSON.stringify(body) }));
 
+beforeEach(() => {
+  db.calls = [];
+  db.result = () => [{ ...good, id: "r-1", status: "active", created_at: "2026-12-12T20:00:00Z" }];
+});
+
 describe("rules function", () => {
-  it("returns the saved rule with an ID and status", async () => {
+  it("inserts the rule and returns the saved row", async () => {
     const res = await post(good);
     expect(res.status).toBe(201);
     const { rule } = (await res.json()) as RulesResponse;
-    expect(rule).toMatchObject({ ...good, status: "active" });
-    expect(rule.id).toMatch(/^r-/);
-    expect(Number.isNaN(Date.parse(rule.created_at))).toBe(false);
+    expect(rule).toMatchObject({ ...good, id: "r-1", status: "active" });
+
+    expect(db.calls).toHaveLength(1);
+    expect(db.calls[0].text).toContain("insert into offer_rule");
+    expect(db.calls[0].params).toContain("nyc-1");
+    expect(db.calls[0].params).toContain(JSON.stringify(good.hours));
+    expect(String(db.calls[0].params[0])).toMatch(/^r-/);
+  });
+
+  it("returns 400 when the merchant is not a known place", async () => {
+    // Shape seen from the real driver: the Postgres error is on `cause`.
+    db.result = () => {
+      throw Object.assign(new Error("Failed query"), { cause: { code: "23503" } });
+    };
+    const res = await post(good);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/merchant_id/);
+  });
+
+  it("returns 503 on other database errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.result = () => {
+      throw new Error("connection refused");
+    };
+    expect((await post(good)).status).toBe(503);
   });
 
   it.each([
@@ -38,10 +80,11 @@ describe("rules function", () => {
     ["bad clock time", { ...good, hours: { open: "2pm", close: "17:00" } }],
     ["missing hours", { ...good, hours: undefined }],
     ["not an object", "hello"],
-  ])("rejects %s with 400 and a reason", async (_name, body) => {
+  ])("rejects %s with 400 and does not touch the database", async (_name, body) => {
     const res = await post(body);
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error.length).toBeGreaterThan(0);
+    expect(db.calls).toHaveLength(0);
   });
 
   it("rejects a body that is not JSON", async () => {

@@ -1,8 +1,8 @@
-import type { ErrorResponse, RulesResponse } from "../../lib/contract";
+import { getDatabase } from "@netlify/database";
+import type { ErrorResponse, OfferRule, RulesResponse } from "../../lib/contract";
 import { validateRule } from "../../lib/validate-rule";
 
 // POST /api/rules. Saves an offer rule.
-// Not saved yet: the database comes after Netlify DB is set up.
 // The daily limit is stored here. The event function applies it.
 export default async (req: Request): Promise<Response> => {
   if (req.method !== "POST") {
@@ -18,16 +18,26 @@ export default async (req: Request): Promise<Response> => {
 
   const check = validateRule(body);
   if (!check.ok) return Response.json({ error: check.error } satisfies ErrorResponse, { status: 400 });
+  const r = check.rule;
 
-  const response: RulesResponse = {
-    rule: {
-      ...check.rule,
-      id: `r-${crypto.randomUUID()}`,
-      status: "active",
-      created_at: new Date().toISOString(),
-    },
-  };
-  return Response.json(response, { status: 201 });
+  try {
+    const { sql } = getDatabase();
+    const [rule] = await sql<OfferRule>`
+      insert into offer_rule (id, merchant_id, target_group, offer_type, offer_value, offer_cost_cents, hours, daily_limit)
+      values (${`r-${crypto.randomUUID()}`}, ${r.merchant_id}, ${r.target_group}, ${r.offer_type}, ${r.offer_value},
+              ${r.offer_cost_cents}, ${JSON.stringify(r.hours)}::jsonb, ${r.daily_limit})
+      returning id, merchant_id, target_group, offer_type, offer_value, offer_cost_cents, hours, daily_limit, status, created_at`;
+    return Response.json({ rule } satisfies RulesResponse, { status: 201 });
+  } catch (err) {
+    // 23503: foreign key violation, so the merchant is not a known place.
+    // The driver wraps the Postgres error, so the code can be on err.cause.
+    const e = err as { code?: string; cause?: { code?: string } };
+    if (e.code === "23503" || e.cause?.code === "23503") {
+      return Response.json({ error: "merchant_id is not a known place" } satisfies ErrorResponse, { status: 400 });
+    }
+    console.error("rules: database error", err);
+    return Response.json({ error: "database unavailable" } satisfies ErrorResponse, { status: 503 });
+  }
 };
 
 export const config = { path: "/api/rules" };

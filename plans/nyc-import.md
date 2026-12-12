@@ -12,6 +12,8 @@ A clean list of restaurants in the walk area, as JSON, from NYC Open Data datase
 - `lib/nyc-import.test.ts` (Vitest only runs tests under `lib/`, `netlify/` and `src/`)
 - `scripts/import-nyc.ts` (fetch and write)
 - `data/places.json`
+- `scripts/make-places-migration.ts`
+- `netlify/database/migrations/0002_seed_places.sql`
 
 ## Steps
 
@@ -45,4 +47,5 @@ Run `node scripts/import-nyc.ts` (it rewrites the file from live data). Open `da
 - 0 points outside the area box. 0 duplicate IDs. `npm run check` passes.
 - Grades: A 706, B 47, C 9, N 79, Z 26, none 163.
 - Note: the list has places the public cannot enter, for example "GOOGLE CHELSEA MARKET" (an office cafeteria). Partner matching ignores them, so this is not a problem for the demo.
-- Not done: load into the database. Waits for Netlify DB.
+- Sat Dec 12: load places with a migration made from `data/places.json`, because the CLI cannot run SQL on production. Approved by Rasul.
+- Places load through `0002_seed_places.sql` on the next deploy. Tested on the local database: 1,030 rows.

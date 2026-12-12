@@ -51,3 +51,6 @@
 
 ## Known gotchas (add one after every problem)
 - Put no other files in `netlify/functions/`. Netlify treats every file there as a function, and a name with a period (like `health.test.ts`) fails the deploy. Tests go in `netlify/tests/`.
+- Netlify Database applies `netlify/database/migrations/*.sql` on every deploy. Never edit a migration after a deploy applied it. Add a new one.
+- `netlify dev` writes bundled code to `.netlify/`. ESLint ignores that folder.
+- The database driver wraps Postgres errors. The Postgres error code is on `err.cause.code`.

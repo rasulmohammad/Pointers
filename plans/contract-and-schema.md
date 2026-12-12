@@ -11,7 +11,8 @@ One set of types that the member app, the merchant console and the backend all u
 - `lib/contract.ts`
 - `lib/fakes/*.ts`
 - `lib/contract.test.ts`
-- `db/schema.sql`
+- `db/schema.sql` (moved, see Progress)
+- `netlify/database/migrations/0001_init.sql`
 
 
 ## Steps
@@ -48,3 +49,4 @@ Open `lib/contract.ts` and read the `/suggestions` and `/results` types.
 - `npm run check` passes. A changed column name in `schema.sql` makes the test fail, as it should.
 - Schema applied twice with no error to PGlite (in-memory Postgres). A negative daily limit is rejected.
 - Fields added that the design doc does not list: `perk_value_cents` (partner), `offer_cost_cents` (offer_rule), `id` (visit, special), `source_url` (card). The value and net-return formulas need the first two.
+- Sat Dec 12: Netlify Database applies files in `netlify/database/migrations/` on deploy. Moved `db/schema.sql` to `0001_init.sql`. Approved by Rasul.

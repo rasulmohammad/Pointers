@@ -31,6 +31,22 @@ export function inBox(lat: number, lng: number): boolean {
   return lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng;
 }
 
+const sqlText = (s: string | null) => (s === null ? "null" : `'${s.replace(/'/g, "''")}'`);
+
+/** SQL that inserts places. Safe to run twice: existing IDs are skipped. */
+export function placesToSql(places: Place[]): string {
+  if (places.length === 0) return "";
+  const values = places.map(
+    (p) =>
+      `(${[sqlText(p.id), sqlText(p.name), sqlText(p.address), p.lat, p.lng, sqlText(p.cuisine), "null", sqlText(p.health_grade), sqlText(p.source)].join(", ")})`,
+  );
+  return (
+    "insert into place (id, name, address, lat, lng, cuisine, hours, health_grade, source) values\n" +
+    values.join(",\n") +
+    "\non conflict (id) do nothing;\n"
+  );
+}
+
 /** One Place for each restaurant. Newest row gives name and address. Newest graded row gives the grade. */
 export function rowsToPlaces(rows: InspectionRow[]): Place[] {
   const byId = new Map<string, InspectionRow[]>();

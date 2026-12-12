@@ -1,5 +1,6 @@
 -- Shared schema for Netlify DB (Postgres).
--- Owner: Rasul. Must match lib/contract.ts. db/schema.test.ts checks this.
+-- Owner: Rasul. Must match lib/contract.ts. lib/contract.test.ts checks this.
+-- Netlify applies this on deploy. Never edit it after it is applied: add a new migration.
 -- Money is in US cents. IDs are text.
 
 create table if not exists place (
@@ -16,7 +17,7 @@ create table if not exists place (
 
 create table if not exists partner (
   place_id text primary key references place (id),
-  bilt_points_rate numeric not null check (bilt_points_rate between 1 and 3),
+  bilt_points_rate double precision not null check (bilt_points_rate between 1 and 3),
   perk text,
   perk_value_cents integer not null default 0 check (perk_value_cents >= 0),
   accepts_bilt_cash boolean not null default false,

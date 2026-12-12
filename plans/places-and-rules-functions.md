@@ -13,6 +13,7 @@ Owner: Rasul. Status: approved by Rasul, Sat Dec 12.
 - `netlify/tests/places.test.ts`
 - `netlify/tests/rules.test.ts`
 - `lib/validate-rule.ts`
+- `package.json`, `package-lock.json` (add `@netlify/database`, approved by Rasul)
 
 ## Steps
 
@@ -44,3 +45,7 @@ Owner: Rasul. Status: approved by Rasul, Sat Dec 12.
 - Places uses fakes unless `FAKE_PLACES=false`. This way the deploy works with no new Netlify env variable.
 - Rules validates and returns the rule but does not save it yet.
 - Not done: database reads and writes (waits for Netlify DB), Blobs cache, confirm daily limit owner with Bek.
+- Sat Dec 12: both functions use Netlify Database through `@netlify/database`. Tested with `netlify dev` on the local database: 1,030 places returned, a rule saved, an unknown merchant gives 400.
+- `/api/places` still uses fakes in production until `FAKE_PLACES=false` is set in Netlify. The database has no partners or cards yet, so the app would show no rewards.
+- `/api/rules` always saves to the database. A merchant ID must be a real place ID (for example `nyc-40355985`). Fake IDs like `p1` get 400.
+

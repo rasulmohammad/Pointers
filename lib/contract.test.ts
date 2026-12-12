@@ -47,8 +47,8 @@ function parseTables(text: string): Record<string, string[]> {
   return tables;
 }
 
-describe("db/schema.sql matches the contract", () => {
-  const sql = readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8");
+describe("0001_init.sql matches the contract", () => {
+  const sql = readFileSync(new URL("../netlify/database/migrations/0001_init.sql", import.meta.url), "utf8");
   const tables = parseTables(sql);
 
   it("has the same tables", () => {

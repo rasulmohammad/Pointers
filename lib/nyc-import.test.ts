@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inBox, rowsToPlaces, type InspectionRow } from "./nyc-import";
+import { inBox, placesToSql, rowsToPlaces, type InspectionRow } from "./nyc-import";
 
 const base: InspectionRow = {
   camis: "1",
@@ -49,6 +49,15 @@ describe("rowsToPlaces", () => {
     expect(p.name).toBe("JOE'S PIZZA");
     expect(p.address).toBe("7 CARMINE STREET, New York, NY 10014");
     expect(p.hours).toBeNull();
+  });
+});
+
+describe("placesToSql", () => {
+  it("escapes quotes and writes null for missing values", () => {
+    const sql = placesToSql(rowsToPlaces([{ ...base, cuisine_description: undefined }]));
+    expect(sql).toContain("'JOE''S PIZZA'");
+    expect(sql).toContain("40.7305, -74.0021, null, null, null,");
+    expect(sql).toMatch(/on conflict \(id\) do nothing;\n$/);
   });
 });
 
