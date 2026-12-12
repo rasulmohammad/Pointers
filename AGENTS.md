@@ -32,6 +32,7 @@ Write explanations, technical discussion and docs in ASD-STE100 Simplified Techn
 - `SCOPE.md`: what is in and out, and the deadlines. Read at the start of every session.
 - `plans/PLAN.md`: feature breakdown and owners.
 - `plans/<task>.md`: one file for each task. Approved before coding.
+- `docs/DESIGN.md`: the agreed product design. It is the source of truth for scope, screens, data model, scoring and timeline. Read before you plan or build a feature.
 - `docs/VISION.md`: who it is for and the problem. Read before product decisions.
 - `docs/HACKATHON.md`: deadlines, rules, tracks and judging criteria. Read before you plan scope or submit.
 - `docs/brand.md`: brand and design tokens. Read before UI work.
