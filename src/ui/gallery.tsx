@@ -16,7 +16,9 @@ import {
   Skeleton,
   Toggle,
 } from "./components";
+import { fakeCards } from "../../lib/fakes";
 import { nearbyPlaces, nudge, placeOfferUsedUp, placeWithOffer } from "./fixtures";
+import { Setup } from "./Setup";
 import "./gallery.css";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -105,6 +107,15 @@ function Gallery() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Setup screen">
+        <Card>
+          <Setup
+            cards={fakeCards.map(({ id, name }) => ({ id, name }))}
+            onStart={(result) => setLog(`Start ${JSON.stringify(result)}`)}
+          />
+        </Card>
       </Section>
 
       <Section title="NudgePopup">

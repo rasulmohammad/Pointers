@@ -1,0 +1,164 @@
+/* Styles for src/ui/Setup.tsx. Use tokens only (docs/brand.md). */
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+.setup__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.setup__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+.setup__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.setup__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setup__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.setup__num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-sm);
+}
+
+.setup__help {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.setup__help--center {
+  text-align: center;
+}
+
+.setup__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setup__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup__card[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-value-bg);
+}
+
+.setup__check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-sm);
+}
+
+/* The white check needs 7:1, so it sits on --color-value (8.1:1), not on the accent. */
+.setup__card[aria-pressed="true"] .setup__check {
+  border-color: var(--color-value);
+  background: var(--color-value);
+}
+
+.setup__toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.setup__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.setup__input {
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  /* 16 px or more stops iOS Safari from zooming on focus. */
+  font-size: var(--font-size-md);
+}
+
+.setup__input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.setup__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.setup__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+}

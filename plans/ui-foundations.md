@@ -141,4 +141,5 @@ None. If a task needs a dependency (for example a test library for components), 
 - Task 1 is pushed. `npm run check` passes.
 - Task 2: components are in `src/ui/components.tsx` and `src/ui/ui.css`. The gallery is `src/ui/gallery.html`. It was checked in the browser at 390 px and at desktop width. All buttons are 48 px or larger. The console shows no errors.
 - `PlaceCard` takes a `PlaceCardData` view model with computed values (open now, distance, value in cents). The contract has no such fields, because the phone computes them. The member app owner maps `PlaceWithRewards` to `PlaceCardData`.
+- Task 3: `src/ui/Setup.tsx`, `src/ui/setup.css` and `src/ui/setup-logic.ts` (with tests). It is in the gallery. Checked at 390 px: card pick, 3 toggles off at the start, phone field only with texts on, errors for an empty or bad phone, and `onStart` output. With location off, the button says "Show rewards" and the parent shows the search box.
 - Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
