@@ -222,7 +222,15 @@ Test on a real iPhone and a real Android before Sat 9 p.m.
 - Blocked: `src/App.tsx` does not render `MemberApp` yet.
 - Not tested: browser, iPhone, Android.
 
-### File requests (send to Rasul)
+### Sat Dec 12, 6:36 p.m., task 1 test
+
+- PR #1 merged by Rasul. Live at https://pointerss.netlify.app.
+- Mac (Wi-Fi location, no GPS): works. Accuracy about 35 m.
+- iPhone, Safari, Meatpacking (Washington St and W 13th St): the prompt shows only after the tap. Accuracy 13 to 17 m. 20 updates in about 1 minute.
+- Open: a one-block walk on the iPhone with the dot following. Then the same test on an Android.
+- Task 2 (`src/lib/geo.ts`, `src/lib/ranking.ts`, 29 tests) pushed to main in 260d235.
+
+### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.
    Change: `npm install leaflet@^1.9.4 react-leaflet@^4.2.1 @turf/turf@^7` and `npm install -D @types/leaflet`.
