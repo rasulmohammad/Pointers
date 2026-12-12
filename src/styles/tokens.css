@@ -1,0 +1,104 @@
+/*
+ * Design tokens for the member app and the merchant console.
+ * Every token is listed in docs/brand.md. Change both files together.
+ * Light mode only. Contrast pairs are checked by src/styles/contrast.test.ts.
+ */
+
+:root {
+  /* Colors: base */
+  --color-bg: #ffffff;
+  --color-surface: #f4f4f1;
+  --color-surface-pressed: #e9e9e4;
+  --color-text: #111111;
+  --color-text-muted: #555555;
+  --color-border: #6b6b6b;
+  --color-divider: #d6d6d1;
+
+  /* Colors: action */
+  --color-primary: #111111;
+  --color-primary-text: #ffffff;
+  --color-accent: #0b7a4b;
+  --color-focus: #0b7a4b;
+
+  /* Colors: money value */
+  --color-value: #075c38;
+  --color-value-bg: #eaf6ef;
+
+  /* Colors: status */
+  --color-success: #075c38;
+  --color-success-bg: #eaf6ef;
+  --color-warning: #6b4100;
+  --color-warning-bg: #fff4dc;
+  --color-error: #a1001e;
+  --color-error-bg: #fdecee;
+  --color-info: #1a3f99;
+  --color-info-bg: #e6edfb;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-size-sm: 14px;
+  --font-size-md: 17px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-xxl: 32px;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-body: 1.45;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Size */
+  --tap-min: 48px;
+  --focus-ring: 3px solid var(--color-focus);
+  --content-max: 480px;
+
+  /* Shadow and motion */
+  --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.12);
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
+
+/* Base styles that use the tokens */
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
