@@ -84,6 +84,12 @@
 }
 
 /* Base styles that use the tokens */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;

@@ -122,8 +122,10 @@ Done when:
 These files are not in my list. I will not edit them.
 
 1. `src/main.tsx`: add `import "./styles/tokens.css";`. Reason: the tokens must load in the real app.
-2. `src/App.tsx`: show the gallery at `/ui` and the merchant console at `/merchant`. A plain check of `location.pathname` is enough. No router dependency. Reason: task 2 and task 4 "done when" checks, and the demo.
-3. `lib/contract.ts`: include a `Card` type `{ id, name }` for the setup screen. Reason: task 3.
+2. `src/App.tsx`: render `<MerchantConsole />` from `src/merchant/MerchantConsole.tsx` when `location.pathname` starts with `/merchant`. No router dependency. Reason: the merchant console must be on the deployed site for the demo.
+3. Done: `lib/contract.ts` has a `Card` type.
+4. `lib/contract.ts`: add an hourly forecast for the Today screen, for example `HourTraffic { hour, expected_visits }` in the suggestions response. Reason: the Today screen uses local fake data until then (`src/merchant/traffic.ts`).
+5. Backend: `GET /api/suggestions` and `GET /api/results`. Reason: the Suggestions and Results screens use `src/merchant/data.ts` until then.
 
 ## Dependencies
 
@@ -133,6 +135,7 @@ None. If a task needs a dependency (for example a test library for components), 
 
 - Run `npm install`, then `npm run dev`.
 - Open `/src/ui/gallery.html` at 390 px wide and at desktop width.
+- Open `/src/merchant/index.html?fake`. Go to Suggestions, tap Approve, enter a cost and save. The rule shows on Today.
 - Run `npm run check`.
 
 ## Progress
@@ -142,4 +145,6 @@ None. If a task needs a dependency (for example a test library for components), 
 - Task 2: components are in `src/ui/components.tsx` and `src/ui/ui.css`. The gallery is `src/ui/gallery.html`. It was checked in the browser at 390 px and at desktop width. All buttons are 48 px or larger. The console shows no errors.
 - `PlaceCard` takes a `PlaceCardData` view model with computed values (open now, distance, value in cents). The contract has no such fields, because the phone computes them. The member app owner maps `PlaceWithRewards` to `PlaceCardData`.
 - Task 3: `src/ui/Setup.tsx`, `src/ui/setup.css` and `src/ui/setup-logic.ts` (with tests). It is in the gallery. Checked at 390 px: card pick, 3 toggles off at the start, phone field only with texts on, errors for an empty or bad phone, and `onStart` output. With location off, the button says "Show rewards" and the parent shows the search box.
+- Task 4: the merchant console is in `src/merchant`. Open `/src/merchant/index.html?fake` in `npm run dev`. Without `?fake`, Save calls `POST /api/rules`. Checked at desktop width and 390 px: forecast with slow hours, suggestions, Approve and Edit forms, field errors with focus, Save, active offers, results with filters. All fields are 48 px. `privacy.test.ts` checks that merchant data has no personal fields or member IDs.
+- `tokens.css` now sets `box-sizing: border-box` for all elements. Without it, inputs with padding were 68 px tall.
 - Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
