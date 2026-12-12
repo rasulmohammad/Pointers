@@ -1,0 +1,140 @@
+# UI foundations
+
+Owner: Nikita (UI). Status: approved by Nikita on Sat Dec 12, 2026, with color Option A.
+
+## Goal
+
+Give the member app and the merchant console one visual system, shared components and the merchant screens. Every screen must be readable outdoors and usable with one hand while walking.
+
+## Files allowed
+
+- `docs/brand.md`
+- `src/styles/**`
+- `src/ui/**`
+- `src/merchant/**`
+- `plans/ui-*.md`
+
+All other files need a file request (see "File requests" below).
+
+## Data
+
+`lib/contract.ts` and `lib/fakes` are not on main yet. Until they arrive, temporary fake data goes in `src/ui/fixtures.ts`. The types use the agreed shapes:
+
+- Place: `{ id, name, lat, lng, cuisine, open_now, distance_m, partner: { bilt_points_rate, perk, confirmed }, offer?: { id, text, value_usd }, value_usd, simulated }`
+- Suggestion: `{ group, size, reason, offer: { type, value }, expected_cost, expected_return }`
+- Rule: `{ merchant_id, target_group, offer_type, offer_value, hours, daily_limit }`
+- Results: `{ sent, redeemed, spend, cost }`
+- Card (for setup): `{ id, name }`, from the `card` record in `docs/DESIGN.md`.
+
+When `lib/contract.ts` arrives, import its types and delete the copies in `fixtures.ts`.
+
+## Tasks
+
+### 1. Brand and tokens
+
+Write `docs/brand.md` and `src/styles/tokens.css`. Proposed answers to the `ui` agent brand questions are below. Change any of them before you approve.
+
+| Question | Proposed answer |
+| --- | --- |
+| User and place | Member: walking outdoors, phone in one hand, bright light. Merchant: desktop, a 2-minute check between rushes. |
+| Feel (3 words) | Clear, calm, trusted |
+| Main color | Option A (chosen): near-black `#111111` with a green accent `#0B7A4B` for money value. |
+| Mode | Light mode only. Light mode is easier to read in sunlight. Dark mode is out of scope this weekend. |
+| Font | System font stack. No download. |
+| Reference | Apple Maps place sheets and Citymapper lists, for layout only. |
+
+Rules for the tokens:
+
+- Colors: background, surface, text, muted text, border, primary, primary text, success, warning, error, and value (money).
+- Text and important icons have a contrast ratio of 7:1 or more (WCAG AAA). Muted text has 4.5:1 or more.
+- 5 font sizes. Body text is 17 px or more on the member side.
+- Spacing scale: 4, 8, 12, 16, 24, 32, 48 px.
+- Radius: small, medium, large.
+- Tap target: 48 px minimum (`--tap-min: 48px`).
+
+Done when:
+
+- [ ] `src/styles/tokens.css` loads in the page and the variables show in browser dev tools.
+- [ ] `docs/brand.md` lists every token in `tokens.css`, with its value and use.
+- [ ] Each text color pair passes the contrast rule above.
+
+### 2. Shared components (`src/ui`)
+
+Button, Card, Badge ("Estimated", "Simulated"), PlaceCard, NudgePopup (Show me, Not now, Don't ask here), Toggle, Skeleton.
+
+- Presentational only: props in, callbacks out. No data fetching. No global state.
+- Each component uses tokens only. No one-off colors or spacing.
+- Each interactive element is 48 px or larger and works with a keyboard.
+- PlaceCard shows Bilt points rate, perk, offer, open now, distance and estimated dollar value. It shows the "Estimated" badge when `partner.confirmed` is false. It shows the "Simulated" badge when `simulated` is true. It shows "Offer used up" instead of hiding a used offer.
+
+Done when:
+
+- [ ] A gallery page shows each component with fake data from `fixtures.ts`.
+- [ ] The gallery looks correct at 390 px wide and at desktop width.
+- [ ] `npm run check` passes.
+
+The gallery page is `src/ui/gallery.html`. In `npm run dev` it opens at `/src/ui/gallery.html`, so no other file must change. A `/ui` route needs a file request (see below).
+
+### 3. Setup screen (`src/ui/Setup.tsx`)
+
+- Pick linked cards by name from a list. Never ask for or show card numbers.
+- Three separate opt-in toggles: location, personalized offers, text messages. All are off at the start.
+- Phone number field. It shows only when the text messages toggle is on. It is optional.
+- The "Show rewards near me" button calls `onStart`. The parent starts geolocation from that tap, because Safari ignores prompts not tied to a tap.
+- Output: `onStart({ cardIds, optIns: { location, offers, texts }, phone? })`.
+
+Done when:
+
+- [ ] The setup screen is in the gallery and works at 390 px wide.
+- [ ] A new user can complete it in under 60 seconds.
+
+### 4. Merchant console (`src/merchant`)
+
+Four screens with fake data first: Today, Suggestions, Offer rule, Results.
+
+- Today: traffic by hour as a simple bar chart in CSS. Slow hours are marked. Active offers are listed.
+- Suggestions: one card for each group with group, size, reason, offer, expected cost and expected return. Buttons: Approve, Edit, Skip. Approve and Edit open the Offer rule form.
+- Offer rule: group, offer type, offer value, hours, daily limit. Save calls an `onSave(rule)` prop. The parent sends `POST /rules`. Until the function exists, the parent logs the rule.
+- Results: offers sent, redeemed, estimated spend, cost. Filter by rule and day.
+- Privacy: no screen shows a member name, address, phone or location. Types for merchant screens have no personal fields. A test checks that the fixtures for merchant screens contain no personal fields.
+
+Done when:
+
+- [ ] All four screens show in a merchant page with fake data.
+- [ ] Approve, then Save, produces a valid Rule object.
+- [ ] The privacy test passes in `npm run check`.
+- [ ] The screens look correct at desktop width and at 390 px wide.
+
+### 5. Polish for the Vert (best UI and UX) track
+
+- Smooth list re-ordering with CSS only. Guess: the View Transitions API with a CSS fallback is enough. No animation library.
+- Skeleton loading. Never a blank screen.
+- Empty and error states from `docs/DESIGN.md`: nothing nearby, location denied (search box), low GPS confidence ("Are you at X or Y?"), closed places greyed out with a toggle, offer used up.
+- Respect `prefers-reduced-motion`.
+
+Done when:
+
+- [ ] Each state shows in the gallery.
+- [ ] Re-ordering is smooth on an iPhone and an Android phone.
+
+## File requests (for Rasul)
+
+These files are not in my list. I will not edit them.
+
+1. `src/main.tsx`: add `import "./styles/tokens.css";`. Reason: the tokens must load in the real app.
+2. `src/App.tsx`: show the gallery at `/ui` and the merchant console at `/merchant`. A plain check of `location.pathname` is enough. No router dependency. Reason: task 2 and task 4 "done when" checks, and the demo.
+3. `lib/contract.ts`: include a `Card` type `{ id, name }` for the setup screen. Reason: task 3.
+
+## Dependencies
+
+None. If a task needs a dependency (for example a test library for components), I stop and ask Nikita first.
+
+## Test on your end
+
+- Run `npm install`, then `npm run dev`.
+- Open `/src/ui/gallery.html` at 390 px wide and at desktop width.
+- Run `npm run check`.
+
+## Progress
+
+- (empty)
