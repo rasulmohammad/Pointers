@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import health from "./health";
+import health from "../functions/health";
 
 describe("health function", () => {
   it("returns ok as JSON", async () => {

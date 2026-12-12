@@ -12,7 +12,7 @@
 - <folders>: <person B>
 - <folders>: <person C>
 - <folders>: <person D>
-- lib/contract.ts: <owner> (changes announced to everyone)
+- lib/contract.ts: Rasul (changes announced to everyone)
 
 ## Decisions
 - Any human on the team can approve a task file or answer an agent's question.
@@ -50,4 +50,4 @@
 - It is after the feature freeze in SCOPE.md and the work is not a must-have.
 
 ## Known gotchas (add one after every problem)
-- (empty at start).
+- Put no other files in `netlify/functions/`. Netlify treats every file there as a function, and a name with a period (like `health.test.ts`) fails the deploy. Tests go in `netlify/tests/`.
