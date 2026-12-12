@@ -1,5 +1,5 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Pointers
 
-# BiltHackathon
+A project for EEG/HACK, December 11 to 13, 2026.
 
-Created in [T3 Code](https://t3.codes).
+Start here: `RULES.md`, then `SCOPE.md`. Agent instructions are in `AGENTS.md`.
