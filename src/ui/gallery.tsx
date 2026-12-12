@@ -18,7 +18,10 @@ import {
 } from "./components";
 import { fakeCards } from "../../lib/fakes";
 import { nearbyPlaces, nudge, placeOfferUsedUp, placeWithOffer } from "./fixtures";
+import type { PlaceCardData } from "./components";
+import { ReorderList } from "./ReorderList";
 import { Setup } from "./Setup";
+import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "./states";
 import "./gallery.css";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -36,6 +39,18 @@ function Gallery() {
   const [texts, setTexts] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const act = (what: string) => () => setLog(what);
+  const [walkList, setWalkList] = useState<PlaceCardData[]>(nearbyPlaces.filter((p) => p.openNow !== false));
+
+  // Fake a few steps of walking: distances change and the ranking changes with them.
+  const walk = () =>
+    setWalkList((list) => {
+      const moved = list.map((p, i) => ({
+        ...p,
+        distanceM: Math.max(40, p.distanceM + (i === list.length - 1 ? -260 : 90)),
+        valueCents: i === list.length - 1 ? p.valueCents + 900 : p.valueCents,
+      }));
+      return [...moved].sort((a, b) => b.valueCents - a.valueCents);
+    });
 
   return (
     <main className="gallery">
@@ -107,6 +122,47 @@ function Gallery() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Re-ordering while walking">
+        <Button variant="secondary" onClick={walk}>
+          Walk 50 m
+        </Button>
+        <ReorderList
+          className="ui-place-list"
+          label="Places near you, best value first"
+          items={walkList}
+          getKey={(p) => p.id}
+          renderItem={(p) => <PlaceCard place={p} compact onSelect={(id) => setLog(`Select ${id}`)} />}
+        />
+      </Section>
+
+      <Section title="State: nothing nearby">
+        <NothingNearby onShowClosed={act("Show closed places")} />
+      </Section>
+
+      <Section title="State: location denied">
+        <LocationFallback
+          reason="denied"
+          suggestions={["Chelsea Market", "Bleecker St", "Pier 57"]}
+          onSearch={(q) => setLog(`Search ${q}`)}
+        />
+      </Section>
+
+      <Section title="State: location unavailable">
+        <LocationFallback reason="unavailable" onSearch={(q) => setLog(`Search ${q}`)} onRetry={act("Retry location")} />
+      </Section>
+
+      <Section title="State: low GPS confidence">
+        <WhichPlace
+          options={nearbyPlaces.slice(0, 2).map((p) => ({ id: p.id, name: p.name, distanceM: p.distanceM }))}
+          onPick={(id) => setLog(`At ${id}`)}
+          onNeither={act("None of these")}
+        />
+      </Section>
+
+      <Section title="State: load error">
+        <LoadError onRetry={act("Try again")} />
       </Section>
 
       <Section title="Setup screen">

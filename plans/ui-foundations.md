@@ -127,6 +127,15 @@ These files are not in my list. I will not edit them.
 4. `lib/contract.ts`: add an hourly forecast for the Today screen, for example `HourTraffic { hour, expected_visits }` in the suggestions response. Reason: the Today screen uses local fake data until then (`src/merchant/traffic.ts`).
 5. Backend: `GET /api/suggestions` and `GET /api/results`. Reason: the Suggestions and Results screens use `src/merchant/data.ts` until then.
 
+## File requests (for Diana, member app)
+
+These files are not in my list. I will not edit them.
+
+6. `src/member/PlaceList.tsx`: render the rows with `ReorderList` from `src/ui/ReorderList.tsx` (`items={rows}`, `getKey={(r) => r.place.id}`). Reason: rows glide to their new place when the ranking changes. It uses no new dependency.
+7. `src/member/NearbyScreen.tsx`: when location `status` is `"error"`, show `LocationFallback` from `src/ui/states.tsx` with the search box. Use `reason="denied"` for a permission error, else `"unavailable"`. Reason: DESIGN.md says the app must still work when location is denied.
+8. `src/member/NearbyScreen.tsx`: when `position.accuracy` is worse than 30 m and 2 or 3 places are within about 30 m, show `WhichPlace`. Reason: DESIGN.md, "Low GPS confidence".
+9. Optional: use `NothingNearby` and `LoadError` from `src/ui/states.tsx` in place of the plain text, so all states look the same.
+
 ## Dependencies
 
 None. If a task needs a dependency (for example a test library for components), I stop and ask Nikita first.
@@ -146,5 +155,7 @@ None. If a task needs a dependency (for example a test library for components), 
 - `PlaceCard` takes a `PlaceCardData` view model with computed values (open now, distance, value in cents). The contract has no such fields, because the phone computes them. The member app owner maps `PlaceWithRewards` to `PlaceCardData`.
 - Task 3: `src/ui/Setup.tsx`, `src/ui/setup.css` and `src/ui/setup-logic.ts` (with tests). It is in the gallery. Checked at 390 px: card pick, 3 toggles off at the start, phone field only with texts on, errors for an empty or bad phone, and `onStart` output. With location off, the button says "Show rewards" and the parent shows the search box.
 - Task 4: the merchant console is in `src/merchant`. Open `/src/merchant/index.html?fake` in `npm run dev`. Without `?fake`, Save calls `POST /api/rules`. Checked at desktop width and 390 px: forecast with slow hours, suggestions, Approve and Edit forms, field errors with focus, Save, active offers, results with filters. All fields are 48 px. `privacy.test.ts` checks that merchant data has no personal fields or member IDs.
+- Task 5: `src/ui/ReorderList.tsx` animates list order with View Transitions (CSS motion, 250 ms, off with reduced motion, instant fallback without support). `src/ui/states.tsx` has `NothingNearby`, `LoadError`, `LocationFallback` and `WhichPlace`. All are in the gallery. Checked at 390 px: the transition runs with one group for each row, every button works, no control is under 48 px. Wiring into the member screen needs Diana (file requests 6 to 9).
+- Not checked: smooth re-ordering on a real iPhone and Android phone. Guess: iOS Safari 18 and Chrome on Android support View Transitions. Older browsers update the list without motion.
 - `tokens.css` now sets `box-sizing: border-box` for all elements. Without it, inputs with padding were 68 px tall.
 - Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
