@@ -244,6 +244,20 @@ Test on a real iPhone and a real Android before Sat 9 p.m.
 
 Test on your end: open https://pointerss.netlify.app on a phone. Pick a card, turn location on, tap "Show rewards near me". Walk. The list re-sorts and "Ahead" moves.
 
+### Sat Dec 12, task 4: nudges and visits
+
+- Done: `nudges.ts` (rules), `useNudges.ts` (hook), `NudgePopup` from Nikita wired into the Nearby screen. 12 tests.
+- Nudge rule on the phone: a partner, ahead, open, value at or above $3, one time for each place in each walk, not "Don't ask here".
+- `POST /api/event { member_id, place_id, kind: "near_partner", value_cents }`. No position in the body.
+- If `nudged` is true, the pop-up shows the server `message`, or a line built from the rewards when `message` is null.
+- "Show me" highlights and scrolls to the row. "Not now" closes. "Don't ask here" is stored on the phone.
+- Visit: 2 minutes within 25 m of a partner sends `kind: "visited"` one time.
+- `/api/event` is not on main (Bek). A 404 falls back to `src/member/fixtures.ts`. When Bek merges, the app uses the real function with no change.
+- Browser test with a fake walk north to Ruby's: one near event, the pop-up, "Show me", one visited event after 2 minutes, "Don't ask here" holds after reload.
+- Demo member id: `m1` (Guess).
+
+Test on your end: open the app, walk toward a partner. The pop-up shows one time. Stay 2 minutes at the place. The network tab shows one "visited" event.
+
 ### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.

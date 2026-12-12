@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { Button, PlaceListSkeleton, Toggle } from "../ui/components";
+import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
 import { MapView, type MapPlace } from "./MapView";
-import { PlaceList } from "./PlaceList";
+import { PlaceList, rowDomId } from "./PlaceList";
+import { nudgeWhere } from "./nudges";
 import { visibleRows } from "./nearby";
 import type { StoredSetup } from "./setupStore";
 import type { LiveLocation } from "./useLiveLocation";
 import { useNearby } from "./useNearby";
+import { useNudges } from "./useNudges";
 import type { usePlaces } from "./usePlaces";
 import "./member.css";
 
@@ -20,13 +22,24 @@ interface NearbyScreenProps {
 
 export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const data = places.status === "ready" ? places.data : null;
 
-  const { ranked, hasPosition } = useNearby({
+  const { ranked, hasPosition, here } = useNearby({
     places: data?.places ?? null,
     cards: data?.cards ?? EMPTY,
     linkedCardIds: setup.cardIds,
   });
+
+  const { nudge, close, dontAskHere } = useNudges({ ranked, here });
+
+  const showMe = () => {
+    if (!nudge) return;
+    const id = nudge.place.place.id;
+    setSelectedId(id);
+    close();
+    document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const rows = useMemo(() => visibleRows(ranked, showClosed), [ranked, showClosed]);
   const pins = useMemo<MapPlace[]>(
@@ -86,7 +99,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
         ) : hasPosition && rows.length === 0 ? (
           <p className="member__message">Nothing worth stopping for right now. Enjoy the walk.</p>
         ) : (
-          <PlaceList rows={rows} />
+          <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
         )}
 
         {hasPosition && (
@@ -102,6 +115,17 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
           Change linked cards
         </Button>
       </section>
+
+      <NudgePopup
+        open={nudge !== null}
+        placeName={nudge?.place.place.name ?? ""}
+        message={nudge?.message ?? ""}
+        valueCents={Math.round(nudge?.place.valueCents ?? 0)}
+        whereText={nudge ? nudgeWhere(nudge.place) : ""}
+        onShowMe={showMe}
+        onNotNow={close}
+        onDontAskHere={dontAskHere}
+      />
     </main>
   );
 }

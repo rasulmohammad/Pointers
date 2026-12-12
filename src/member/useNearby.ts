@@ -10,7 +10,10 @@ interface UseNearbyArgs {
 }
 
 /** Re-ranks on every position from the shared stream (live GPS or replay). */
-export function useNearby({ places, cards, linkedCardIds }: UseNearbyArgs): NearbyResult & { hasPosition: boolean } {
+export function useNearby({ places, cards, linkedCardIds }: UseNearbyArgs): NearbyResult & {
+  hasPosition: boolean;
+  here: GeoPoint | null;
+} {
   const [history, setHistory] = useState<GeoPoint[]>([]);
   const historyRef = useRef<GeoPoint[]>([]);
 
@@ -28,5 +31,5 @@ export function useNearby({ places, cards, linkedCardIds }: UseNearbyArgs): Near
     [history, places, cards, linkedCardIds],
   );
 
-  return { ...result, hasPosition: history.length > 0 };
+  return { ...result, hasPosition: history.length > 0, here: history[history.length - 1] ?? null };
 }

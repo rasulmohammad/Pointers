@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { fakePlacesResponse } from "../../lib/fakes";
+import type { RankedPlace } from "../lib/ranking";
+import { fakeEventResponse } from "./fixtures";
+import type { GeoPoint } from "./location";
+import { computeNearby } from "./nearby";
+import {
+  VISIT_DWELL_MS,
+  initialVisitState,
+  loadDontAsk,
+  nudgeReason,
+  nudgeWhere,
+  pickNudge,
+  saveDontAsk,
+  stepVisit,
+} from "./nudges";
+
+const { places, cards } = fakePlacesResponse;
+const T0 = Date.parse("2026-12-12T20:00:00Z"); // Sat 3 p.m. New York
+
+function pt(lat: number, lng: number, seconds: number): GeoPoint {
+  return { lat, lng, accuracy: 8, timestamp: T0 + seconds * 1000, source: "replay" };
+}
+
+// Walking north on 9th Ave toward Ruby's Kitchen (p1, 40.7424, -74.0061).
+const walkNorth = [pt(40.7405, -74.0061, 0), pt(40.7408, -74.0061, 10), pt(40.7411, -74.0061, 20)];
+const rankedNorth = computeNearby({ history: walkNorth, places, cards, linkedCardIds: ["c1"] }).ranked;
+
+describe("pickNudge", () => {
+  it("picks Ruby's when it is ahead and worth more than the threshold", () => {
+    expect(pickNudge(rankedNorth, new Set(), new Set())?.place.id).toBe("p1");
+  });
+
+  it("sends one time for each place in each walk", () => {
+    expect(pickNudge(rankedNorth, new Set(["p1"]), new Set())).toBeNull();
+  });
+
+  it("respects Don't ask here", () => {
+    expect(pickNudge(rankedNorth, new Set(), new Set(["p1"]))).toBeNull();
+  });
+
+  it("does not nudge for a place behind", () => {
+    const walkSouth = [...walkNorth].reverse().map((p, i) => ({ ...p, timestamp: T0 + i * 10_000 }));
+    const ranked = computeNearby({ history: walkSouth, places, cards, linkedCardIds: ["c1"] }).ranked;
+    expect(pickNudge(ranked, new Set(), new Set())).toBeNull();
+  });
+
+  it("does not nudge while standing still", () => {
+    const standing = [pt(40.7411, -74.0061, 0), pt(40.7411, -74.0061, 10), pt(40.7411, -74.0061, 20)];
+    const ranked = computeNearby({ history: standing, places, cards, linkedCardIds: ["c1"] }).ranked;
+    expect(pickNudge(ranked, new Set(), new Set())).toBeNull();
+  });
+});
+
+describe("nudge text", () => {
+  const ruby = rankedNorth.find((r) => r.place.id === "p1") as RankedPlace;
+
+  it("names the Bilt rate, the best card and the perk", () => {
+    expect(nudgeReason(ruby)).toBe("3x Bilt points plus 4x on your Demo Dining Card, and free dessert.");
+  });
+
+  it("says how far ahead", () => {
+    expect(nudgeWhere(ruby)).toMatch(/^\d+ min ahead$/);
+  });
+});
+
+describe("fake event response", () => {
+  it("nudges above the threshold and not below", () => {
+    expect(fakeEventResponse({ member_id: "m1", place_id: "p1", kind: "near_partner", value_cents: 900 }).nudged).toBe(true);
+    expect(fakeEventResponse({ member_id: "m1", place_id: "p1", kind: "near_partner", value_cents: 100 }).nudged).toBe(false);
+    expect(fakeEventResponse({ member_id: "m1", place_id: "p1", kind: "visited", value_cents: 900 }).nudged).toBe(false);
+  });
+});
+
+describe("stepVisit", () => {
+  // Ruby's Kitchen. 0.0001 degree of latitude is about 11 m.
+  const atRuby = (seconds: number) => pt(40.7425, -74.0061, seconds);
+
+  function run(points: GeoPoint[]) {
+    let state = initialVisitState;
+    const visits: string[] = [];
+    const reported = new Set<string>();
+    for (const p of points) {
+      const ranked = computeNearby({ history: [p], places, cards, linkedCardIds: [] }).ranked;
+      const step = stepVisit(state, p, ranked, reported);
+      state = step.state;
+      if (step.visited) {
+        visits.push(step.visited);
+        reported.add(step.visited);
+      }
+    }
+    return visits;
+  }
+
+  it("counts a stay of 2 minutes within 25 m as a visit, one time", () => {
+    const points = Array.from({ length: 16 }, (_, i) => atRuby(i * 10)); // 0 to 150 s
+    expect(run(points)).toEqual(["p1"]);
+  });
+
+  it("does not count walking past", () => {
+    const points = [atRuby(0), atRuby(30), pt(40.7445, -74.0061, 60), atRuby(90), atRuby(150)];
+    expect(run(points)).toEqual([]);
+  });
+
+  it("needs the full dwell time", () => {
+    expect(run([atRuby(0), atRuby(VISIT_DWELL_MS / 1000 - 1)])).toEqual([]);
+  });
+});
+
+describe("Don't ask here storage", () => {
+  it("round-trips the place ids", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    saveDontAsk(new Set(["p1", "p5"]), storage);
+    expect([...loadDontAsk(storage)]).toEqual(["p1", "p5"]);
+  });
+});

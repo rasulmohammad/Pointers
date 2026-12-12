@@ -81,3 +81,8 @@
 .member-pin--closed {
   fill: var(--color-border);
 }
+
+.member-list__row--selected .ui-card {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
