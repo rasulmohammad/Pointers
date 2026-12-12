@@ -137,4 +137,5 @@ None. If a task needs a dependency (for example a test library for components), 
 
 ## Progress
 
-- (empty)
+- Task 1: `docs/brand.md`, `src/styles/tokens.css` and `src/styles/contrast.test.ts` are committed. All tokens are listed in `docs/brand.md`. Contrast was checked with a script. `npm run check` did not run, because Node is not installed on this machine. Not pushed.
+- Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
