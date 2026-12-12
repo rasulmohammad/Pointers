@@ -121,7 +121,7 @@ Done when:
 
 These files are not in my list. I will not edit them.
 
-1. `src/main.tsx`: add `import "./styles/tokens.css";`. Reason: the tokens must load in the real app.
+1. Done: `src/member/MemberApp.tsx` and `src/merchant/MerchantConsole.tsx` import `tokens.css`.
 2. `src/App.tsx`: render `<MerchantConsole />` from `src/merchant/MerchantConsole.tsx` when `location.pathname` starts with `/merchant`. No router dependency. Reason: the merchant console must be on the deployed site for the demo.
 3. Done: `lib/contract.ts` has a `Card` type.
 4. `lib/contract.ts`: add an hourly forecast for the Today screen, for example `HourTraffic { hour, expected_visits }` in the suggestions response. Reason: the Today screen uses local fake data until then (`src/merchant/traffic.ts`).

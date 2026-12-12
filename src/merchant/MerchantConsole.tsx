@@ -13,6 +13,7 @@ import { RuleForm } from "./RuleForm";
 import { SuggestionsScreen } from "./SuggestionsScreen";
 import { TodayScreen } from "./TodayScreen";
 import { longestSlowWindow } from "./traffic";
+import "../styles/tokens.css";
 import "./merchant.css";
 
 type Tab = "today" | "suggestions" | "results";
