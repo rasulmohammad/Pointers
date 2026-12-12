@@ -230,6 +230,20 @@ Test on a real iPhone and a real Android before Sat 9 p.m.
 - Open: a one-block walk on the iPhone with the dot following. Then the same test on an Android.
 - Task 2 (`src/lib/geo.ts`, `src/lib/ranking.ts`, 29 tests) pushed to main in 260d235.
 
+### Sat Dec 12, task 3: Nearby screen
+
+- Done: setup (Nikita's `Setup`), then map on top and ranked list below (Nikita's `PlaceCard`, `Toggle`, `PlaceListSkeleton`).
+- Places load one time from `GET /api/places?area=chelsea-west-village`. No position goes to the server.
+- The list re-ranks on each position. Measured: 6 to 17 ms for each re-sort in the browser.
+- "Ahead" badge on places within 45 degrees of the walking direction.
+- Closed places are hidden. The "Show closed places" toggle shows them greyed out at the end.
+- Empty state: "Nothing worth stopping for right now. Enjoy the walk."
+- Linked cards and opt-ins are stored on the phone. "Change linked cards" resets them.
+- Local `vite` has no functions, so in dev only the app falls back to `lib/fakes`.
+- Not tested: on a phone with the real deploy.
+
+Test on your end: open https://pointerss.netlify.app on a phone. Pick a card, turn location on, tap "Show rewards near me". Walk. The list re-sorts and "Ahead" moves.
+
 ### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.

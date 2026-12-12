@@ -1,47 +1,106 @@
-import { MapView } from "./MapView";
-import { useLiveLocation } from "./useLiveLocation";
+import { useMemo, useState } from "react";
+import { Button, PlaceListSkeleton, Toggle } from "../ui/components";
+import { MapView, type MapPlace } from "./MapView";
+import { PlaceList } from "./PlaceList";
+import { visibleRows } from "./nearby";
+import type { StoredSetup } from "./setupStore";
+import type { LiveLocation } from "./useLiveLocation";
+import { useNearby } from "./useNearby";
+import type { usePlaces } from "./usePlaces";
+import "./member.css";
 
-// Plain markup for now. Swap the button for Nikita's <Button> from src/ui when it exists.
-const buttonStyle: React.CSSProperties = {
-  width: "100%",
-  minHeight: 56,
-  fontSize: 18,
-  fontWeight: 600,
-  borderRadius: 12,
-  border: "none",
-  background: "#111",
-  color: "#fff",
-};
+const EMPTY: never[] = [];
 
-export function NearbyScreen() {
-  const { status, position, error, updates, start } = useLiveLocation();
+interface NearbyScreenProps {
+  places: ReturnType<typeof usePlaces>;
+  setup: StoredSetup;
+  location: LiveLocation;
+  onChangeCards: () => void;
+}
+
+export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
+  const [showClosed, setShowClosed] = useState(false);
+  const data = places.status === "ready" ? places.data : null;
+
+  const { ranked, hasPosition } = useNearby({
+    places: data?.places ?? null,
+    cards: data?.cards ?? EMPTY,
+    linkedCardIds: setup.cardIds,
+  });
+
+  const rows = useMemo(() => visibleRows(ranked, showClosed), [ranked, showClosed]);
+  const pins = useMemo<MapPlace[]>(
+    () =>
+      rows.map((r, i) => ({
+        id: r.place.id,
+        lat: r.place.lat,
+        lng: r.place.lng,
+        top: i === 0 && r.open !== false,
+        closed: r.open === false,
+      })),
+    [rows],
+  );
+
+  const { status, position, error, updates, start } = location;
+  const waitingForFirstFix = status === "asking" || (status === "live" && !hasPosition);
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 480, margin: "0 auto" }}>
-      <MapView position={position} />
+    <main className="member">
+      <div className="member__map">
+        <MapView position={position} places={pins} />
+      </div>
 
-      <section style={{ padding: 16, display: "grid", gap: 12 }}>
+      <section className="member__body">
         {status !== "live" && (
-          <button type="button" style={buttonStyle} onClick={start} disabled={status === "asking"}>
-            {status === "asking" ? "Finding you…" : "Show rewards near me"}
-          </button>
-        )}
-
-        {status === "idle" && (
-          <p style={{ margin: 0, color: "#555" }}>Your route never leaves your phone.</p>
+          <>
+            <Button block onClick={start} disabled={status === "asking"}>
+              {status === "asking" ? "Finding you…" : "Show rewards near me"}
+            </Button>
+            {status === "idle" && <p className="member__message">Your route never leaves your phone.</p>}
+          </>
         )}
 
         {error && (
-          <p role="alert" style={{ margin: 0, color: "#b00020" }}>
+          <p role="alert" className="member__error">
             {error.message}
           </p>
         )}
 
         {position && (
-          <p style={{ margin: 0, color: "#555", fontSize: 14 }} aria-live="polite">
+          <p className="member__status" aria-live="polite">
             Accuracy about {Math.round(position.accuracy)} m · {updates} updates
           </p>
         )}
+
+        {places.status === "error" ? (
+          <>
+            <p role="alert" className="member__error">
+              {places.message}
+            </p>
+            <Button variant="secondary" block onClick={places.retry}>
+              Try again
+            </Button>
+          </>
+        ) : places.status === "loading" || waitingForFirstFix ? (
+          <PlaceListSkeleton rows={3} />
+        ) : hasPosition && rows.length === 0 ? (
+          <p className="member__message">Nothing worth stopping for right now. Enjoy the walk.</p>
+        ) : (
+          <PlaceList rows={rows} />
+        )}
+
+        {hasPosition && (
+          <Toggle
+            label="Show closed places"
+            description="Closed places show greyed out at the end of the list."
+            checked={showClosed}
+            onChange={setShowClosed}
+          />
+        )}
+
+        <Button variant="ghost" block onClick={onChangeCards}>
+          Change linked cards
+        </Button>
       </section>
     </main>
   );

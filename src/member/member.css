@@ -1,0 +1,83 @@
+/* Member app layout. Tokens only (docs/brand.md). Components come from src/ui. */
+
+.member {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+}
+
+.member__map {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.member__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.member__status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.member__message {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.member__error {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.member-list__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.member-list__ahead {
+  align-self: flex-start;
+}
+
+/* ---------- Map ---------- */
+
+/* "You are here" dot. Blue is the common map convention for the member's own position.
+   It uses the info token because brand.md has no map-dot token. */
+.member-dot {
+  stroke: var(--color-bg);
+  fill: var(--color-info);
+}
+
+.member-dot-accuracy {
+  stroke: var(--color-info);
+  fill: var(--color-info);
+}
+
+.member-pin {
+  stroke: var(--color-bg);
+  fill: var(--color-accent);
+}
+
+.member-pin--top {
+  stroke: var(--color-text);
+}
+
+.member-pin--closed {
+  fill: var(--color-border);
+}

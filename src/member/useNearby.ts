@@ -1,0 +1,32 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Card, PlaceWithRewards } from "../../lib/contract";
+import { subscribe, type GeoPoint } from "./location";
+import { computeNearby, pushHistory, type NearbyResult } from "./nearby";
+
+interface UseNearbyArgs {
+  places: readonly PlaceWithRewards[] | null;
+  cards: readonly Card[];
+  linkedCardIds: readonly string[];
+}
+
+/** Re-ranks on every position from the shared stream (live GPS or replay). */
+export function useNearby({ places, cards, linkedCardIds }: UseNearbyArgs): NearbyResult & { hasPosition: boolean } {
+  const [history, setHistory] = useState<GeoPoint[]>([]);
+  const historyRef = useRef<GeoPoint[]>([]);
+
+  useEffect(
+    () =>
+      subscribe((point) => {
+        historyRef.current = pushHistory(historyRef.current, point);
+        setHistory(historyRef.current);
+      }),
+    [],
+  );
+
+  const result = useMemo(
+    () => (places ? computeNearby({ history, places, cards, linkedCardIds }) : { heading: null, ranked: [] }),
+    [history, places, cards, linkedCardIds],
+  );
+
+  return { ...result, hasPosition: history.length > 0 };
+}
