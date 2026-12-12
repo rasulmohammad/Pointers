@@ -1,0 +1,41 @@
+# Task: places and rules functions
+
+Owner: Rasul. Status: approved by Rasul, Sat Dec 12.
+
+## Goal
+
+`GET /api/places?area` and `POST /api/rules`, as typed in `lib/contract.ts`. Both work with fakes first.
+
+## Files allowed
+
+- `netlify/functions/places.ts`
+- `netlify/functions/rules.ts`
+- `netlify/tests/places.test.ts`
+- `netlify/tests/rules.test.ts`
+- `lib/validate-rule.ts`
+
+## Steps
+
+1. `places`: with `FAKE_PLACES=true`, return `fakePlacesResponse`. Never take a position as input.
+2. `places`: unknown area gives 400 with an `ErrorResponse`.
+3. `rules`: validate the body. Reject: unknown group or offer type, negative cost or limit, bad clock times, close before open.
+4. `rules`: with fakes on, return the rule with a new ID, `status: "active"` and `created_at`. Do not save.
+5. Tests for each rejected input and for the happy path.
+6. Later, after Netlify DB is set up: read places and save rules in the database. Caching with Netlify Blobs comes last, only if the response is slow.
+
+## Decisions in this draft (review these)
+
+- Area name: `chelsea-west-village` is the only area.
+- Hours that cross midnight (open 22:00, close 02:00) are rejected. `Guess:` no demo offer runs past midnight.
+- The daily limit is applied by Bek's event function, because it sends the offers. The rules function only stores it. Confirm with Bek.
+
+## Done when
+
+- `npm run check` passes.
+- `curl` on the deploy returns fake places, and a bad rule returns 400 with a reason.
+
+## Test on your end
+
+`curl https://<site>/api/places?area=chelsea-west-village`
+
+## Progress
