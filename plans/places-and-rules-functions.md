@@ -39,3 +39,8 @@ Owner: Rasul. Status: approved by Rasul, Sat Dec 12.
 `curl https://<site>/api/places?area=chelsea-west-village`
 
 ## Progress
+
+- Done with fakes: `GET /api/places` and `POST /api/rules`, with tests (18). `npm run check` and `npm run build` pass.
+- Places uses fakes unless `FAKE_PLACES=false`. This way the deploy works with no new Netlify env variable.
+- Rules validates and returns the rule but does not save it yet.
+- Not done: database reads and writes (waits for Netlify DB), Blobs cache, confirm daily limit owner with Bek.
