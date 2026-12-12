@@ -1,0 +1,437 @@
+/* Styles for src/ui/components.tsx. Use tokens only (docs/brand.md). */
+
+/* ---------- Button ---------- */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--space-3) var(--space-5);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.ui-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ui-button:disabled {
+  cursor: not-allowed;
+  background: var(--color-surface);
+  border-color: var(--color-divider);
+  color: var(--color-text-muted);
+}
+
+.ui-button--primary:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.ui-button--secondary:not(:disabled) {
+  background: var(--color-bg);
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.ui-button--secondary:active:not(:disabled) {
+  background: var(--color-surface-pressed);
+}
+
+.ui-button--ghost:not(:disabled) {
+  background: transparent;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ui-button--block {
+  width: 100%;
+}
+
+/* ---------- Card ---------- */
+
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-card--muted {
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+/* ---------- Badge ---------- */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-body);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ui-badge--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.ui-badge--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.ui-badge--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.ui-badge--info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+/* ---------- Toggle ---------- */
+
+.ui-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--tap-min);
+}
+
+.ui-toggle__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-toggle__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-toggle__desc {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The button is the 48 px tap target. The visible track is drawn inside it. */
+.ui-toggle__switch {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-toggle__switch::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.ui-toggle__thumb {
+  position: absolute;
+  top: 14px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.ui-toggle__switch[aria-checked="true"]::before {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.ui-toggle__switch[aria-checked="true"] .ui-toggle__thumb {
+  transform: translateX(26px);
+  background: var(--color-bg);
+}
+
+.ui-toggle__switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---------- Skeleton ---------- */
+
+.ui-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 0%,
+    var(--color-surface-pressed) 50%,
+    var(--color-surface) 100%
+  );
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.2s linear infinite;
+}
+
+@keyframes ui-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- Place list and PlaceCard ---------- */
+
+.ui-place-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-place__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ui-place__name {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.ui-place__value {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-value-bg);
+  color: var(--color-value);
+  line-height: var(--line-height-tight);
+}
+
+.ui-place__value-amount {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-place__value-label {
+  font-size: var(--font-size-sm);
+}
+
+.ui-place__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ui-place__closed {
+  color: var(--color-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-place__offer-line {
+  margin: 0;
+  color: var(--color-value);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-place__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-place__rewards {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.ui-place__rewards > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.ui-place__rewards dt {
+  color: var(--color-text-muted);
+}
+
+.ui-place__rewards dd {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  text-align: right;
+}
+
+.ui-place__offer {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-value-bg);
+  color: var(--color-value);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-place__offer-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.ui-place__offer-value {
+  font-weight: var(--font-weight-regular);
+}
+
+.ui-place__offer--used {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.ui-place__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.ui-place__actions > .ui-button {
+  flex: 1 1 160px;
+  white-space: nowrap;
+}
+
+/* Compact rows: the whole card is one tap target. */
+.ui-place--compact {
+  padding: 0;
+}
+
+.ui-place--compact > :not(.ui-place__hit) {
+  padding: 0 var(--space-4);
+}
+
+.ui-place--compact > :first-child:not(.ui-place__hit) {
+  padding-top: var(--space-4);
+}
+
+.ui-place--compact > :last-child:not(.ui-place__hit) {
+  padding-bottom: var(--space-4);
+}
+
+.ui-place__hit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-place__hit:active {
+  background: var(--color-surface-pressed);
+}
+
+/* ---------- NudgePopup ---------- */
+
+.ui-nudge {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sheet);
+  animation: ui-sheet-in var(--motion-base) var(--ease-out);
+}
+
+@keyframes ui-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.ui-nudge__where {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-nudge__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+.ui-nudge__value {
+  color: var(--color-value);
+}
+
+.ui-nudge__message {
+  margin: 0;
+}
+
+.ui-nudge__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

@@ -1,0 +1,139 @@
+// UI gallery: every shared component with fake data.
+// Dev only. Open /src/ui/gallery.html while `npm run dev` runs.
+
+import { StrictMode, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import "../styles/tokens.css";
+import {
+  Badge,
+  Button,
+  Card,
+  EstimatedBadge,
+  NudgePopup,
+  PlaceCard,
+  PlaceListSkeleton,
+  SimulatedBadge,
+  Skeleton,
+  Toggle,
+} from "./components";
+import { nearbyPlaces, nudge, placeOfferUsedUp, placeWithOffer } from "./fixtures";
+import "./gallery.css";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="gallery__section">
+      <h2 className="gallery__h2">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Gallery() {
+  const [log, setLog] = useState<string>("No action yet.");
+  const [walkMode, setWalkMode] = useState(true);
+  const [texts, setTexts] = useState(false);
+  const [nudgeOpen, setNudgeOpen] = useState(false);
+  const act = (what: string) => () => setLog(what);
+
+  return (
+    <main className="gallery">
+      <h1 className="gallery__h1">UI gallery</h1>
+      <p className="gallery__log" aria-live="polite">
+        Last action: {log}
+      </p>
+
+      <Section title="Button">
+        <div className="gallery__row">
+          <Button onClick={act("Primary")}>Primary</Button>
+          <Button variant="secondary" onClick={act("Secondary")}>
+            Secondary
+          </Button>
+          <Button variant="ghost" onClick={act("Ghost")}>
+            Ghost
+          </Button>
+          <Button disabled>Disabled</Button>
+        </div>
+        <Button block onClick={act("Show rewards near me")}>
+          Show rewards near me
+        </Button>
+      </Section>
+
+      <Section title="Badge">
+        <div className="gallery__row">
+          <EstimatedBadge />
+          <SimulatedBadge />
+          <Badge tone="success">Rule saved</Badge>
+          <Badge tone="error">Offer used up</Badge>
+          <Badge>Neutral</Badge>
+        </div>
+      </Section>
+
+      <Section title="Card">
+        <Card>
+          <strong>Card title</strong>
+          <span>Body text inside a card.</span>
+        </Card>
+        <Card muted>
+          <strong>Muted card</strong>
+          <span>For closed places.</span>
+        </Card>
+      </Section>
+
+      <Section title="Toggle">
+        <Card>
+          <Toggle label="Walk mode" description="Nudges only while you walk." checked={walkMode} onChange={setWalkMode} />
+          <Toggle label="Text messages" description="Get nudges as a text. Reply STOP to end." checked={texts} onChange={setTexts} />
+          <Toggle label="Disabled" checked={false} onChange={() => undefined} disabled />
+        </Card>
+      </Section>
+
+      <Section title="Skeleton">
+        <Skeleton width="60%" />
+        <PlaceListSkeleton rows={2} />
+      </Section>
+
+      <Section title="PlaceCard: full">
+        <PlaceCard place={placeWithOffer} onTakeMeThere={(id) => setLog(`Take me there ${id}`)} onNotToday={(id) => setLog(`Not today ${id}`)} />
+        <PlaceCard place={placeOfferUsedUp} onTakeMeThere={(id) => setLog(`Take me there ${id}`)} onNotToday={(id) => setLog(`Not today ${id}`)} />
+      </Section>
+
+      <Section title="PlaceCard: compact list">
+        <ul className="ui-place-list">
+          {nearbyPlaces.map((p) => (
+            <li key={p.id}>
+              <PlaceCard place={p} compact onSelect={(id) => setLog(`Select ${id}`)} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="NudgePopup">
+        <Button variant="secondary" onClick={() => setNudgeOpen(true)}>
+          Open the nudge
+        </Button>
+        <NudgePopup
+          open={nudgeOpen}
+          {...nudge}
+          onShowMe={() => {
+            setNudgeOpen(false);
+            setLog("Show me");
+          }}
+          onNotNow={() => {
+            setNudgeOpen(false);
+            setLog("Not now");
+          }}
+          onDontAskHere={() => {
+            setNudgeOpen(false);
+            setLog("Don't ask here");
+          }}
+        />
+      </Section>
+    </main>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Gallery />
+  </StrictMode>,
+);
