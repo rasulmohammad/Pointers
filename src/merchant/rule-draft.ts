@@ -1,6 +1,6 @@
 // The offer rule form state and its conversion to a POST /rules body.
 
-import type { OfferType, OpenHours, RulesRequest, Suggestion, TargetGroup } from "../../lib/contract";
+import type { OfferRule, OfferType, OpenHours, RulesRequest, Suggestion, TargetGroup } from "../../lib/contract";
 import { validateRule } from "../../lib/validate-rule";
 
 /** Form fields as the merchant types them. All text, so half-typed values are allowed. */
@@ -17,6 +17,21 @@ export interface RuleDraft {
 
 export const DEFAULT_DAILY_LIMIT = 20;
 export const DEFAULT_HOURS: OpenHours = { open: "14:00", close: "17:00" };
+
+/**
+ * True when an active rule already gives this offer to this group.
+ * The console hides such a suggestion, so the merchant cannot approve the same offer twice.
+ */
+export function isAlreadyActive(s: Suggestion, rules: readonly OfferRule[]): boolean {
+  const value = s.offer_value.trim().toLowerCase();
+  return rules.some(
+    (r) =>
+      r.status === "active" &&
+      r.target_group === s.target_group &&
+      r.offer_type === s.offer_type &&
+      r.offer_value.trim().toLowerCase() === value,
+  );
+}
 
 export function draftFromSuggestion(s: Suggestion, hours: OpenHours | null): RuleDraft {
   const h = hours ?? DEFAULT_HOURS;

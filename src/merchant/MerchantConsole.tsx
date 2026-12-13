@@ -8,7 +8,7 @@ import { postRule, type SaveRule } from "./api";
 import { fakeMerchantData, type MerchantData } from "./data";
 import { GROUP_LABEL, offerText } from "./labels";
 import { ResultsScreen } from "./ResultsScreen";
-import { draftFromSuggestion, type RuleDraft } from "./rule-draft";
+import { draftFromSuggestion, isAlreadyActive, type RuleDraft } from "./rule-draft";
 import { RuleForm } from "./RuleForm";
 import { SuggestionsScreen } from "./SuggestionsScreen";
 import { TodayScreen } from "./TodayScreen";
@@ -67,7 +67,8 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }
     setNotice(`Skipped: ${GROUP_LABEL[s.target_group].toLowerCase()}.`);
   };
 
-  const pending = data.suggestions.filter((s) => !handled.has(keyOf(s)));
+  // Hide skipped and saved suggestions, and any that repeat an offer that is already active.
+  const pending = data.suggestions.filter((s) => !handled.has(keyOf(s)) && !isAlreadyActive(s, rules));
 
   return (
     <div className="m-app">
