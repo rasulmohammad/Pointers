@@ -28,17 +28,13 @@ function fakeRepo(): BrainRepo {
   return memoryRepo;
 }
 
-/**
- * Loads the Photon SDK. The SDK is a new dependency that the team has not approved yet.
- * The name sits in a variable so the build does not need the package today.
- * Once `spectrum-ts` is approved and installed, write the two imports out in full so that
- * Netlify bundles the package with the function.
- */
+/** Loads the Photon SDK only when a real text is sent. FAKE_PHOTON never loads it. */
 async function loadSdk(): Promise<SpectrumModule> {
-  const core = "spectrum-ts";
-  const provider = "spectrum-ts/providers/imessage";
-  const [{ Spectrum, text }, { imessage }] = await Promise.all([import(core), import(provider)]);
-  return { Spectrum, text, imessage } as SpectrumModule;
+  const [{ Spectrum, text }, { imessage }] = await Promise.all([
+    import("spectrum-ts"),
+    import("spectrum-ts/providers/imessage"),
+  ]);
+  return { Spectrum, text, imessage } as unknown as SpectrumModule;
 }
 
 export function getSender(env: Env = process.env): TextSender {

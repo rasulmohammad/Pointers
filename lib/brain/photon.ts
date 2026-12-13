@@ -1,9 +1,8 @@
 // Sending texts through Photon (Spectrum, Stable 1.0).
 // Photon has no HTTP send endpoint. Sending needs the `spectrum-ts` SDK.
 // Source: photon.codes/docs/webhooks/quickstart, step 5.
-// This file never imports the SDK. The SDK module is passed in, so the code builds and
-// tests without it. The one line that loads the SDK goes in lib/brain/photon-real.ts
-// once the team approves the `spectrum-ts` dependency (plans/bek-brain.md).
+// This file never imports the SDK. The SDK module is passed in, so tests run without it.
+// lib/brain/runtime.ts loads the real `spectrum-ts` module.
 
 export interface TextSender {
   /** Send one text to a phone number in E.164 form, like +12125550123. Throws on failure. */
@@ -39,7 +38,7 @@ export interface SpectrumModule {
     config(): unknown;
     (app: unknown): {
       user(phone: string): Promise<unknown>;
-      space(user: unknown): Promise<{ send(content: unknown): Promise<unknown> }>;
+      space: { create(user: unknown): Promise<{ send(content: unknown): Promise<unknown> }> };
     };
   };
 }
@@ -71,7 +70,7 @@ export function createSpectrumSender(args: {
       const { sdk, app: spectrum } = await connect();
       const im = sdk.imessage(spectrum);
       const user = await im.user(phone);
-      const space = await im.space(user);
+      const space = await im.space.create(user);
       await space.send(sdk.text(body));
     },
   };

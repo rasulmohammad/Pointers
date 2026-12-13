@@ -1,5 +1,5 @@
 // Sends one real test text through Photon, to check the keys and the allowed numbers.
-// Needs the `spectrum-ts` package (ask the team first: plans/bek-brain.md) and PHOTON_PROJECT_ID, PHOTON_SECRET_KEY in .env.
+// Needs PHOTON_PROJECT_ID, PHOTON_SECRET_KEY in .env.
 // Run: node --env-file=.env scripts/photon-test-text.ts +12125550123 "optional message"
 
 import { createSpectrumSender, normalizePhone, type SpectrumModule } from "../lib/brain/photon.ts";
