@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
 import type { GeoPoint } from "./location";
@@ -25,6 +25,8 @@ const meIcon = L.divIcon({
 
 export interface MapPlace {
   id: string;
+  /** Shown in a small label when the pointer is over the pin. */
+  name: string;
   lat: number;
   lng: number;
   /** The best place right now gets a larger pin. */
@@ -111,7 +113,12 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
             fillOpacity: 1,
           }}
           eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
-        />
+        >
+          {/* Name label on hover (on touch, Leaflet shows it on tap). Style: .ui-map-tip in src/ui/ui.css. */}
+          <Tooltip direction="top" offset={[0, -(p.top ? 11 : 7) - 4]} opacity={1} className="ui-map-tip">
+            {p.name}
+          </Tooltip>
+        </CircleMarker>
       ))}
       {position && (
         <>

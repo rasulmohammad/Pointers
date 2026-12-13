@@ -3,7 +3,7 @@ import { Button, PlaceListSkeleton } from "../ui/components";
 import { LoadError, NothingNearby } from "../ui/states";
 import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
-import { PlaceList } from "./PlaceList";
+import { PlaceList, rowDomId } from "./PlaceList";
 import { visibleRows } from "./nearby";
 import { QUICK_PICKS, findSpot } from "./spots";
 import { useNearby } from "./useNearby";
@@ -12,6 +12,9 @@ import "./member.css";
 import "./destination.css";
 
 const EMPTY: never[] = [];
+
+const scrollToRow = (id: string) =>
+  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export const DESTINATION_LABEL = "Type in your destination so we can find places for rewards in the area";
 
@@ -45,6 +48,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
     () =>
       rows.map((r, i) => ({
         id: r.place.id,
+        name: r.place.name,
         lat: r.place.lat,
         lng: r.place.lng,
         top: i === 0 && r.open !== false,
@@ -76,7 +80,15 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
   return (
     <main className="member destination">
       <div className={`member__map member__map--tall destination__map${chosen ? "" : " destination__map--off"}`}>
-        <MapView position={chosen ? here : null} places={pins} height={null} />
+        <MapView
+          position={chosen ? here : null}
+          places={pins}
+          height={null}
+          onSelectPlace={(id) => {
+            setSelectedId(id);
+            scrollToRow(id);
+          }}
+        />
         {!chosen && (
           <div className="destination__veil" aria-hidden="true">
             <svg className="destination__x" viewBox="0 0 100 100" preserveAspectRatio="none">
