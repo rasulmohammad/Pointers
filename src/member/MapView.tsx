@@ -35,7 +35,8 @@ export interface MapPlace {
 interface MapViewProps {
   position: GeoPoint | null;
   places?: readonly MapPlace[];
-  height?: number;
+  /** Height in px. Null: no fixed height, so CSS sets it (see `.member__map--tall`). */
+  height?: number | null;
   onSelectPlace?: (id: string) => void;
 }
 
@@ -92,7 +93,7 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
     <MapContainer
       center={position ? [position.lat, position.lng] : START_CENTER}
       zoom={START_ZOOM}
-      style={{ height, width: "100%" }}
+      style={height === null ? { width: "100%" } : { height, width: "100%" }}
       zoomControl={false}
     >
       {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
