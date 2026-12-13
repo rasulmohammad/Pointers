@@ -21,9 +21,14 @@ export interface BrainRepo {
 
   getPlace(id: string): Promise<Place | null>;
   getPartner(placeId: string): Promise<Partner | null>;
+  /** Every place that is a Bilt partner. Used to find a merchant by name. */
+  listPartnerPlaces(): Promise<Place[]>;
 
   listActiveRules(merchantId: string): Promise<OfferRule[]>;
-  /** Saves a rule once. Used for the Bilt partner points rule. A second call updates the points rate. */
+  /**
+   * Saves a rule once. Used for the Bilt partner points rule and the merchant blast rule.
+   * A second call updates the offer terms, hours and daily limit. The status stays.
+   */
   ensureRule(r: OfferRule): Promise<void>;
 
   listMemberVisits(memberId: string): Promise<Visit[]>;
@@ -121,6 +126,10 @@ export class MemoryRepo implements BrainRepo {
   }
   async getPartner(placeId: string) {
     return this.partners.find((p) => p.place_id === placeId) ?? null;
+  }
+  async listPartnerPlaces() {
+    const ids = new Set(this.partners.map((p) => p.place_id));
+    return this.places.filter((p) => ids.has(p.id));
   }
   async listActiveRules(merchantId: string) {
     return this.rules.filter((r) => r.merchant_id === merchantId && r.status === "active");
