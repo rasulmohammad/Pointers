@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button } from "../ui/components";
+import { TEXT_DWELL_MS, TEXT_RADIUS_METRES, reasonText } from "./nudges";
 import { clearRoute, downloadRoute, loadRoute, parseRouteFile, saveRoute, startRecorder } from "./recorder";
 import { startReplay, type ReplayHandle, type ReplaySpeed } from "./replay";
+import type { ServerReply, TextCheck } from "./useNudges";
 import "./member.css";
 
 interface DemoControlsProps {
   /** Stops live GPS, so live and replayed points do not mix. */
   onStopLive: () => void;
+  /** Last replies from POST /api/event, newest first. */
+  replies: readonly ServerReply[];
+  textCheck: TextCheck | null;
+}
+
+const TEXT_DWELL_S = TEXT_DWELL_MS / 1000;
+
+function textCheckLine(t: TextCheck | null): string {
+  if (!t) return `Text check: no partner within ${TEXT_RADIUS_METRES} m.`;
+  if (t.sent) return `Text check: ${t.placeName}, already sent to the server in this walk.`;
+  return `Text check: near ${t.placeName} for ${Math.min(t.seconds, TEXT_DWELL_S)} of ${TEXT_DWELL_S} s.`;
 }
 
 /** Record, export, import and replay a walk. Collapsed by default under "Demo mode". */
-export function DemoControls({ onStopLive }: DemoControlsProps) {
+export function DemoControls({ onStopLive, replies, textCheck }: DemoControlsProps) {
   const [count, setCount] = useState(0);
   const [progress, setProgress] = useState<{ sent: number; total: number; speed: ReplaySpeed } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -108,6 +121,23 @@ export function DemoControls({ onStopLive }: DemoControlsProps) {
         <Button block variant="ghost" disabled={count === 0} onClick={onClear}>
           Delete recorded route
         </Button>
+
+        <p className="member__status" aria-live="polite">
+          {textCheckLine(textCheck)}
+        </p>
+        <p className="member__status">Server replies (newest first):</p>
+        {replies.length === 0 ? (
+          <p className="member__status">None yet in this session.</p>
+        ) : (
+          <ul className="member-demo__replies">
+            {replies.map((r, i) => (
+              <li key={`${r.at}-${i}`} className="member__status">
+                {new Date(r.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}{" "}
+                {r.placeName} ({r.kind === "visited" ? "visit" : "near"}): {reasonText(r.reason)}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </details>
   );

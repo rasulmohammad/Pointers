@@ -55,7 +55,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
     linkedCardIds: setup.cardIds,
   });
 
-  const { nudge, close, dontAskHere } = useNudges({ ranked, here });
+  const { nudge, close, dontAskHere, replies, textCheck } = useNudges({ ranked, here });
 
   const { status, position, error, updates, start } = location;
 
@@ -242,7 +242,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
             Change linked cards
           </Button>
 
-          <DemoControls onStopLive={location.stop} />
+          <DemoControls onStopLive={location.stop} replies={replies} textCheck={textCheck} />
         </div>
       </BottomSheet>
 

@@ -105,6 +105,15 @@
   gap: var(--space-3);
 }
 
+.member-demo__replies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .member__spot {
   display: flex;
   align-items: center;

@@ -13,6 +13,7 @@ import {
   nudgeReason,
   nudgeWhere,
   pickNudge,
+  reasonText,
   saveDontAsk,
   stepVisit,
 } from "./nudges";
@@ -141,6 +142,20 @@ describe("stepVisit with the text rule (60 m, 1 minute)", () => {
 
   it("does not fire for a stay more than 60 m away", () => {
     expect(run([far(0), far(30), far(90)])).toEqual([]);
+  });
+});
+
+describe("reasonText", () => {
+  it("explains each limit in plain words", () => {
+    expect(reasonText("member_limit_reached")).toMatch(/too many offers/i);
+    expect(reasonText("quiet_hours")).toMatch(/quiet hours/i);
+    expect(reasonText("rule_cooldown")).toMatch(/7 days/);
+    expect(reasonText("daily_limit_reached")).toMatch(/daily limit/i);
+    expect(reasonText("value_too_low")).toMatch(/\$3/);
+  });
+
+  it("shows an unknown code as it is", () => {
+    expect(reasonText("something_new")).toBe("something_new");
   });
 });
 
