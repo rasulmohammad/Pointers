@@ -6,6 +6,7 @@ import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
 import { isLiveRewardsOn, logIn, logOut, loadSession, registerAccount, updateLiveRewards, type Account } from "./authStore";
 import { DestinationScreen } from "./DestinationScreen";
+import { legacyCleanup } from "./legacyCleanup";
 import { saveMemberOptIn } from "./memberApi";
 import { NearbyScreen } from "./NearbyScreen";
 import type { StoredSetup } from "./setupStore";
@@ -27,6 +28,11 @@ function syncOptIn(account: Account) {
     console.warn("Could not save the text opt-in on the server.", err),
   );
 }
+
+// Delete the old email accounts once, before any state loads.
+legacyCleanup();
+
+const DEMO_ERROR = "The demo account is not available. Run netlify dev.";
 
 /** Entry point for the member app. src/App.tsx renders this. */
 export function MemberApp() {
@@ -71,7 +77,27 @@ export function MemberApp() {
   if (!account) {
     // Landing has its own full-width <main>, so it can use two columns on desktop.
     if (authScreen === "landing") {
-      return <Landing onCreateAccount={() => goTo("create")} onLogIn={() => goTo("login")} />;
+      const startDemo = async () => {
+        setBusy(true);
+        setAuthError(null);
+        try {
+          const res = await fetch("/api/demo-login", { method: "POST", credentials: "same-origin" });
+          if (!res.ok) throw new Error(`demo-login returned ${res.status}`);
+          window.location.assign("/account");
+        } catch {
+          setAuthError(DEMO_ERROR);
+          setBusy(false);
+        }
+      };
+      return (
+        <Landing
+          onBilt={() => window.location.assign("/api/bilt/login")}
+          onDemo={() => void startDemo()}
+          biltAvailable={window.location.port === "45454"}
+          busy={busy}
+          error={authError}
+        />
+      );
     }
     return (
       <main className="member">
