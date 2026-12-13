@@ -52,6 +52,8 @@ export interface BiltRepo {
   signOutMember(memberId: string): Promise<void>;
   /** Deletes stored Bilt tokens of members with no live session (a closed or crashed browser). */
   deleteOrphanAccounts(now?: number): Promise<void>;
+  /** Deletes the member's snapshots, sessions and tokens, and clears the phone and text opt-in. Keeps the member row. */
+  deleteMemberData(memberId: string): Promise<void>;
   /** Deletes the old snapshots of the member, saves the new ones and sets last_synced_at. */
   replaceSnapshots(memberId: string, snaps: ToolSnapshot[], syncedAt: string): Promise<void>;
   getSnapshots(memberId: string): Promise<ToolSnapshot[]>;
@@ -168,6 +170,16 @@ export class MemoryBiltRepo implements BiltRepo {
     for (const [id, s] of this.sessions) if (s.expires_at <= now) this.sessions.delete(id);
     const live = new Set([...this.sessions.values()].map((s) => s.member_id));
     for (const memberId of this.accounts.keys()) if (!live.has(memberId)) this.accounts.delete(memberId);
+  }
+
+  async deleteMemberData(memberId: string) {
+    await this.signOutMember(memberId);
+    this.snapshots.delete(memberId);
+    const m = this.members.get(memberId);
+    if (m) {
+      m.phone = null;
+      m.opted_in_texts = false;
+    }
   }
 
   async replaceSnapshots(memberId: string, snaps: ToolSnapshot[], syncedAt: string) {

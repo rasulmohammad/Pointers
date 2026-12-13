@@ -134,22 +134,16 @@ export async function signOutMember(
 export class NeedsSignInError extends Error {}
 
 /**
- * Reads the member's Bilt data and saves it. Refreshes the access token when it is
- * about to expire. Throws NeedsSignInError when Bilt no longer accepts the tokens.
+ * Returns a usable access token for the member. Refreshes and saves the tokens when the
+ * access token is about to expire. Throws NeedsSignInError when that is not possible.
  */
-export async function syncMember(
+export async function freshAccessToken(
   memberId: string,
   r: BiltRepo = getBiltRepo(),
   env: Env = process.env,
   fetchFn: typeof fetch = fetch,
-): Promise<ToolSnapshot[]> {
-  const now = new Date();
-  if (isDemoMember(memberId) || useFakeBilt(env)) {
-    const snaps = fixtureSnapshots(now);
-    await r.replaceSnapshots(memberId, snaps, now.toISOString());
-    return snaps;
-  }
-
+  now: Date = new Date(),
+): Promise<string> {
   const account = await r.getAccount(memberId);
   if (!account) throw new NeedsSignInError("no Bilt account for this member");
   const key = readTokenKey(env);
@@ -175,10 +169,33 @@ export async function syncMember(
       throw new NeedsSignInError("refresh failed");
     }
   }
+  return access;
+}
+
+/**
+ * Reads the member's Bilt data and saves it. Refreshes the access token when it is
+ * about to expire. Throws NeedsSignInError when Bilt no longer accepts the tokens.
+ */
+export async function syncMember(
+  memberId: string,
+  r: BiltRepo = getBiltRepo(),
+  env: Env = process.env,
+  fetchFn: typeof fetch = fetch,
+): Promise<ToolSnapshot[]> {
+  const now = new Date();
+  if (isDemoMember(memberId) || useFakeBilt(env)) {
+    const snaps = fixtureSnapshots(now);
+    await r.replaceSnapshots(memberId, snaps, now.toISOString());
+    return snaps;
+  }
+
+  const access = await freshAccessToken(memberId, r, env, fetchFn, now);
 
   try {
     const snaps = await syncAccount(access, fetchFn);
-    await r.replaceSnapshots(memberId, snaps, now.toISOString());
+    // A sync calls at most 20 tools. Keep the saved rows of the other tools (from npm run bilt:capture).
+    const kept = (await r.getSnapshots(memberId)).filter((old) => !snaps.some((s) => s.tool === old.tool));
+    await r.replaceSnapshots(memberId, [...kept, ...snaps], now.toISOString());
     return snaps;
   } catch (err) {
     if (err instanceof McpAuthError) throw new NeedsSignInError("Bilt MCP returned 401");

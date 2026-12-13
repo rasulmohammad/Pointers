@@ -54,3 +54,19 @@ export async function demoLogIn(): Promise<void> {
   const res = await fetch("/api/demo-login", { ...opts, method: "POST" });
   if (!res.ok) throw new Error(await failMessage(res));
 }
+
+/** Opens the saved copy of real Bilt data with the secret code. Throws with a message for the member. */
+export async function codeLogIn(phone: string, code: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch("/api/vault/login", {
+      ...opts,
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ phone, code }),
+    });
+  } catch {
+    throw new Error("Could not reach the server. Check your connection.");
+  }
+  if (!res.ok) throw new Error(await failMessage(res));
+}

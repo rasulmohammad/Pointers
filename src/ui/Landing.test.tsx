@@ -7,6 +7,7 @@ import { Landing, type LandingProps } from "./Landing";
 const props = (over: Partial<LandingProps> = {}): LandingProps => ({
   onBilt: () => {},
   onDemo: () => {},
+  onCode: () => {},
   biltAvailable: true,
   ...over,
 });
@@ -52,14 +53,18 @@ describe("Landing", () => {
   it("enables the Bilt button and hides the note when Bilt is available", () => {
     const tree = Landing(props());
     expect(findButton(tree, "Continue with Bilt")?.props.disabled).toBe(false);
-    expect(html).not.toContain("Bilt sign-in works only on the local demo laptop.");
+    expect(html).not.toContain("Bilt sign-in works only on the local app.");
+    expect(findButton(tree, "Sign in with your code")).toBeUndefined();
   });
 
-  it("disables the Bilt button and shows the note when Bilt is not available", () => {
-    const tree = Landing(props({ biltAvailable: false }));
-    expect(findButton(tree, "Continue with Bilt")?.props.disabled).toBe(true);
+  it("shows the code sign-in instead of Bilt when Bilt is not available", () => {
+    const onCode = vi.fn();
+    const tree = Landing(props({ biltAvailable: false, onCode }));
+    expect(findButton(tree, "Continue with Bilt")).toBeUndefined();
+    findButton(tree, "Sign in with your code")?.props.onClick?.();
+    expect(onCode).toHaveBeenCalledTimes(1);
     expect(findButton(tree, "Try the demo account")?.props.disabled).toBe(false);
-    expect(renderToStaticMarkup(tree)).toContain("Bilt sign-in works only on the local demo laptop.");
+    expect(renderToStaticMarkup(tree)).toContain("Bilt sign-in works only on the local app.");
   });
 
   it("calls the handlers", () => {

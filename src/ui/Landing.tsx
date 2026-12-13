@@ -8,13 +8,15 @@ import "./landing.css";
 export interface LandingProps {
   onBilt(): void;
   onDemo(): void;
+  /** Opens the code sign-in, which opens a saved copy of real Bilt data. Shown when Bilt is not available. */
+  onCode(): void;
   /** False when the app does not run on the local demo laptop (Bilt accepts only that redirect). */
   biltAvailable: boolean;
   busy?: boolean;
   error?: string | null;
 }
 
-export function Landing({ onBilt, onDemo, biltAvailable, busy = false, error }: LandingProps) {
+export function Landing({ onBilt, onDemo, onCode, biltAvailable, busy = false, error }: LandingProps) {
   return (
     <main className="landing">
       <div className="landing__intro">
@@ -35,11 +37,19 @@ export function Landing({ onBilt, onDemo, biltAvailable, busy = false, error }: 
         </div>
         {error && <StateBox tone="error" role="alert" title={error} />}
         <div className="landing__actions">
-          <Button block onClick={onBilt} disabled={busy || !biltAvailable}>
-            Continue with Bilt
-          </Button>
-          {!biltAvailable && (
-            <p className="landing__caption landing__note">Bilt sign-in works only on the local demo laptop.</p>
+          {biltAvailable ? (
+            <Button block onClick={onBilt} disabled={busy}>
+              Continue with Bilt
+            </Button>
+          ) : (
+            <>
+              <Button block onClick={onCode} disabled={busy}>
+                Sign in with your code
+              </Button>
+              <p className="landing__caption landing__note">
+                Bilt sign-in works only on the local app. Your code opens a saved copy of your Bilt data.
+              </p>
+            </>
           )}
           <Button block variant="secondary" onClick={onDemo} disabled={busy}>
             Try the demo account

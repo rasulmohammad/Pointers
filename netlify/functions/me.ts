@@ -1,3 +1,4 @@
+import { VAULT_MEMBER_ID } from "../../lib/bilt/vault";
 import {
   clearSessionCookie,
   getBiltRepo,
@@ -26,8 +27,9 @@ export default async (req: Request): Promise<Response> => {
       return ctx ? Response.json(ctx) : jsonError(401, "not signed in");
     }
 
-    if (path === "/api/me/refresh") {
-      if (req.method !== "POST") return jsonError(405, "use POST");
+    if (path === "/api/me/refresh" && req.method !== "POST") return jsonError(405, "use POST");
+    // The vault member has no Bilt tokens. Its saved copy is the data, so refresh only reads it again.
+    if (path === "/api/me/refresh" && memberId !== VAULT_MEMBER_ID) {
       const view = await repo.getAccountView(memberId);
       const last = view?.synced_at ? Date.parse(view.synced_at) : 0;
       if (Date.now() - last < MIN_SYNC_GAP_MS) {

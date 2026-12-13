@@ -2,7 +2,8 @@ import "../styles/tokens.css";
 import { useCallback, useEffect, useState } from "react";
 import type { AccountView, AgentContext } from "../../lib/bilt/types";
 import { AccountScreen } from "../account/AccountScreen";
-import { demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
+import { codeLogIn, demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
+import { CodeSignIn } from "../ui/CodeSignIn";
 import { StateBox } from "../ui/states";
 import { Landing } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
@@ -63,6 +64,7 @@ export function MemberApp() {
   const [live, setLive] = useState(() => loadLiveRewards(""));
   const [authError, setAuthError] = useState<string | null>(() => takeBiltError());
   const [busy, setBusy] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(onAccountPath);
   const [refreshing, setRefreshing] = useState(false);
@@ -161,11 +163,44 @@ export function MemberApp() {
         setBusy(false);
       }
     };
+    if (codeOpen) {
+      const startCode = async (phone: string, code: string) => {
+        setBusy(true);
+        setAuthError(null);
+        try {
+          await codeLogIn(phone, code);
+          signedIn(await getMe());
+          setCodeOpen(false);
+          openAccount(true);
+        } catch (err) {
+          setAuthError(err instanceof Error ? err.message : "Could not sign in.");
+        } finally {
+          setBusy(false);
+        }
+      };
+      return (
+        <main className="member">
+          <CodeSignIn
+            onSubmit={startCode}
+            onBack={() => {
+              setCodeOpen(false);
+              setAuthError(null);
+            }}
+            busy={busy}
+            error={authError}
+          />
+        </main>
+      );
+    }
     // Landing has its own full-width <main>, so it can use two columns on desktop.
     return (
       <Landing
         onBilt={() => window.location.assign("/api/bilt/login")}
         onDemo={() => void startDemo()}
+        onCode={() => {
+          setAuthError(null);
+          setCodeOpen(true);
+        }}
         biltAvailable={window.location.port === "45454"}
         busy={busy}
         error={authError}
