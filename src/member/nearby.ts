@@ -3,7 +3,7 @@
 
 import type { Card, PlaceWithRewards } from "../../lib/contract";
 import { walkingHeading } from "../lib/geo";
-import { rankPlaces, type RankedPlace } from "../lib/ranking";
+import { rankPlaces, type MemberProfile, type RankedPlace } from "../lib/ranking";
 import type { PlaceCardData } from "../ui/components";
 import type { GeoPoint } from "./location";
 
@@ -22,6 +22,8 @@ export interface NearbyInput {
   cards: readonly Card[];
   linkedCardIds: readonly string[];
   offerCentsByPlace?: Readonly<Record<string, number>>;
+  /** Optional taste profile (Bilt layer). Without it, the list is the same as before. */
+  profile?: MemberProfile | null;
 }
 
 export interface NearbyResult {
@@ -34,7 +36,7 @@ export function pushHistory(history: readonly GeoPoint[], point: GeoPoint): GeoP
   return [...history, point].slice(-HISTORY_LENGTH);
 }
 
-export function computeNearby({ history, places, cards, linkedCardIds, offerCentsByPlace }: NearbyInput): NearbyResult {
+export function computeNearby({ history, places, cards, linkedCardIds, offerCentsByPlace, profile }: NearbyInput): NearbyResult {
   const here = history[history.length - 1];
   if (!here) return { heading: null, ranked: [] };
   const heading = walkingHeading(history);
@@ -45,6 +47,7 @@ export function computeNearby({ history, places, cards, linkedCardIds, offerCent
     linkedCardIds,
     now: new Date(here.timestamp),
     offerCentsByPlace,
+    profile,
   });
   return { heading, ranked };
 }
