@@ -3,7 +3,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
-import { TOP_PLACE_MARK_SIZE, topPlaceMarkHtml } from "../ui/TopPlaceMark";
+import { TOP_PLACE_MARK_HEIGHT, TOP_PLACE_MARK_WIDTH, topPlaceMarkHtml } from "../ui/TopPlaceMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
 import type { GeoPoint } from "./location";
 import "./member.css";
@@ -25,14 +25,17 @@ const meIcon = L.divIcon({
 });
 
 /** Half the pin height in px: the top place is a star, the others a small circle. */
-const pinRadius = (p: { top: boolean }) => (p.top ? TOP_PLACE_MARK_SIZE / 2 : 7);
+const PIN_RADIUS = 7;
 
 /** The star for the top place (the best points or perk right now). Only an open place is the top place. */
 const TOP_ICON = L.divIcon({
   html: topPlaceMarkHtml(),
   className: "ui-topmark-icon",
-  iconSize: [TOP_PLACE_MARK_SIZE, TOP_PLACE_MARK_SIZE],
-  iconAnchor: [TOP_PLACE_MARK_SIZE / 2, TOP_PLACE_MARK_SIZE / 2],
+  iconSize: [TOP_PLACE_MARK_WIDTH, TOP_PLACE_MARK_HEIGHT],
+  // The tip of the pin is on the place.
+  iconAnchor: [TOP_PLACE_MARK_WIDTH / 2, TOP_PLACE_MARK_HEIGHT],
+  // The name label sits above the head of the pin.
+  tooltipAnchor: [0, -TOP_PLACE_MARK_HEIGHT],
 });
 
 /** Tap area around each pin: 22 px radius, a 44 px circle (a fingertip). */
@@ -131,10 +134,13 @@ function PinTapAreas({
             pathOptions={{ stroke: false, fillColor: fill, fillOpacity: 0, className: "member-map__tap" }}
             eventHandlers={{ click: () => select(p) }}
           >
-            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css. */}
-            <Tooltip direction="top" offset={[0, -pinRadius(p) - 4]} opacity={1} className="ui-map-tip">
-              {p.name}
-            </Tooltip>
+            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css.
+                The top place has its label on the red pin (in MapView). */}
+            {!p.top && (
+              <Tooltip direction="top" offset={[0, -PIN_RADIUS - 4]} opacity={1} className="ui-map-tip">
+                {p.name}
+              </Tooltip>
+            )}
           </CircleMarker>
         ))}
     </>
@@ -254,21 +260,27 @@ export function MapView({
     >
       {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
       <VectorBaseMap />
-      {/* Visible pins. They take no taps: the tap areas below do. */}
+      {/* Visible pins. The small circles take no taps: the tap areas below do.
+          The red pin of the top place is taller than its tap area, so the pin itself takes taps too. */}
       {places.map((p) =>
         p.top ? (
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}
             icon={TOP_ICON}
-            interactive={false}
             keyboard={false}
-          />
+            zIndexOffset={500}
+            eventHandlers={{ click: () => onSelectPlace?.(p.id) }}
+          >
+            <Tooltip direction="top" offset={[0, -4]} opacity={1} className="ui-map-tip">
+              {p.name}
+            </Tooltip>
+          </Marker>
         ) : (
           <CircleMarker
             key={p.id}
             center={[p.lat, p.lng]}
-            radius={pinRadius(p)}
+            radius={PIN_RADIUS}
             pathOptions={{
               color: c.bg,
               fillColor: p.closed ? c.closed : c.accent,

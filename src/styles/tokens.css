@@ -17,6 +17,7 @@
   /* Colors: base map. Light tints only, so pins and labels stay the strongest marks. */
   --color-map-water: #cfe2ee;
   --color-map-park: #dcebd3;
+  --color-map-top: #d9363e;
 
   /* Colors: action */
   --color-primary: #111111;

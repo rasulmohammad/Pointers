@@ -1,15 +1,17 @@
 // The map pin for the top place: the best points or perk near the member right now.
-// A star, so it stands out from the small round pins of the other places.
-// Only an open place can be the top place, so the star has no closed style.
+// A red pin with a white center, so it stands out from the small round pins of the other places.
+// Only an open place can be the top place, so the pin has no closed style.
+// The tip of the pin is on the place: anchor the icon at its bottom center.
 // Leaflet needs an HTML string (L.divIcon), so the markup is built as a string.
 // Styles: .ui-topmark in src/ui/ui.css.
 
-/** Size of the star in px. The tap area stays a 44 px circle (MapView). */
-export const TOP_PLACE_MARK_SIZE = 30;
+/** Pin width and height in px. */
+export const TOP_PLACE_MARK_WIDTH = 28;
+export const TOP_PLACE_MARK_HEIGHT = 38;
 
-/** A five-point star on a 24 x 24 grid. */
-const STAR_PATH = "M12 2.6l2.85 5.95 6.55.8-4.83 4.5 1.25 6.5L12 17.15l-5.82 3.2 1.25-6.5L2.6 9.35l6.55-.8z";
+/** A teardrop pin on a 28 x 38 grid: a round head and a point at the bottom center. */
+const PIN_PATH = "M14 36.5C14 36.5 2.5 23.2 2.5 14a11.5 11.5 0 0 1 23 0c0 9.2-11.5 22.5-11.5 22.5z";
 
 export function topPlaceMarkHtml(): string {
-  return `<svg class="ui-topmark" viewBox="0 0 24 24" width="${TOP_PLACE_MARK_SIZE}" height="${TOP_PLACE_MARK_SIZE}" aria-hidden="true" focusable="false"><path d="${STAR_PATH}"/></svg>`;
+  return `<svg class="ui-topmark" viewBox="0 0 ${TOP_PLACE_MARK_WIDTH} ${TOP_PLACE_MARK_HEIGHT}" width="${TOP_PLACE_MARK_WIDTH}" height="${TOP_PLACE_MARK_HEIGHT}" aria-hidden="true" focusable="false"><path class="ui-topmark__body" d="${PIN_PATH}"/><circle class="ui-topmark__dot" cx="14" cy="14" r="4.5"/></svg>`;
 }
