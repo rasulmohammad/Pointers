@@ -14,6 +14,8 @@ beforeEach(() => {
   repo = new MemoryBiltRepo();
   setBiltRepo(repo);
   vi.stubEnv("BILT_TOKEN_KEY", randomBytes(32).toString("base64"));
+  // `netlify dev` sets NETLIFY_DEV. Fake Bilt works only there.
+  vi.stubEnv("NETLIFY_DEV", "true");
 });
 
 afterEach(() => {
@@ -61,7 +63,8 @@ describe("sign-in with FAKE_BILT", () => {
 
     const view = await (await me(new Request("http://localhost/api/me", { headers: { cookie } }))).json();
     expect(view.member_id).toBe("web_bilt_fake-member");
-    expect(view.simulated).toBe(false);
+    // Fixture data, so the page shows the "Simulated data" badge.
+    expect(view.simulated).toBe(true);
     expect(view.sections.length).toBeGreaterThanOrEqual(7);
 
     const account = await repo.getAccount("web_bilt_fake-member");
@@ -92,13 +95,42 @@ describe("sign-in with FAKE_BILT", () => {
   });
 });
 
+const demoPost = (origin = "http://localhost") =>
+  demoLogin(new Request("http://localhost/api/demo-login", { method: "POST", headers: { origin, host: "localhost" } }));
+
 describe("POST /api/demo-login", () => {
-  it("signs in the demo member with simulated fixture data", async () => {
-    const res = await demoLogin(new Request("http://localhost/api/demo-login", { method: "POST" }));
+  it("signs in a new demo member with simulated fixture data", async () => {
+    const res = await demoPost();
     expect(res.status).toBe(200);
     const view = await (await me(new Request("http://localhost/api/me", { headers: { cookie: cookiesFrom(res) } }))).json();
-    expect(view.member_id).toBe("web_demo");
+    expect(view.member_id).toMatch(/^web_demo_/);
     expect(view.simulated).toBe(true);
+  });
+
+  it("gives each visitor an own member, and one log out leaves the other signed in", async () => {
+    const a = cookiesFrom(await demoPost());
+    const b = cookiesFrom(await demoPost());
+    const idA = (await (await me(new Request("http://localhost/api/me", { headers: { cookie: a } }))).json()).member_id;
+    const idB = (await (await me(new Request("http://localhost/api/me", { headers: { cookie: b } }))).json()).member_id;
+    expect(idA).not.toBe(idB);
+    await logout(
+      new Request("http://localhost/api/bilt/logout", { method: "POST", headers: { cookie: a, origin: "http://localhost", host: "localhost" } }),
+    );
+    expect((await me(new Request("http://localhost/api/me", { headers: { cookie: b } }))).status).toBe(200);
+  });
+
+  it("refuses a request from another site", async () => {
+    expect((await demoPost("https://evil.example")).status).toBe(403);
+    expect((await demoLogin(new Request("http://localhost/api/demo-login", { method: "POST" }))).status).toBe(403);
+  });
+});
+
+describe("fake Bilt outside netlify dev", () => {
+  it("is off on the deployed site, even with FAKE_BILT=true", async () => {
+    vi.stubEnv("FAKE_BILT", "true");
+    vi.stubEnv("NETLIFY_DEV", "");
+    const res = await login(new Request("https://pointers.example/api/bilt/login"));
+    expect(new URL(res.headers.get("location")!).origin).toBe("https://www.bilt.com");
   });
 });
 

@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryBiltRepo } from "../../lib/bilt/repo";
+import { setBiltRepo } from "../../lib/bilt/server";
 import type { EventResponse, Member, MemberOptInResponse, OfferRule, Place, Visit } from "../../lib/contract";
 import { handleEvent, handleMemberOptIn, parseMemberOptInRequest, type Deps } from "../../lib/brain/handlers";
 import { MockSender } from "../../lib/brain/photon";
@@ -10,8 +12,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const post = (body: unknown) =>
-  member(new Request("http://localhost/api/member", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }));
+// The member function checks that the session cookie belongs to the member_id in the body.
+let cookie = "";
+beforeEach(async () => {
+  const bilt = new MemoryBiltRepo();
+  await bilt.upsertMember("web_abc");
+  cookie = `pointers_session=${await bilt.createSession("web_abc", 60_000)}`;
+  setBiltRepo(bilt);
+});
+afterEach(() => setBiltRepo(null));
+
+const post = (body: unknown, headers: Record<string, string> = { cookie }) =>
+  member(
+    new Request("http://localhost/api/member", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers }),
+  );
 
 const PHONE = "+12125550123";
 const good = { member_id: "web_abc", phone: PHONE, opted_in_texts: true };
@@ -64,6 +78,10 @@ describe("member function (fakes)", () => {
     expect((await post("not json")).status).toBe(400);
     expect((await post({ ...good, member_id: "m1" })).status).toBe(400);
     expect((await post({ ...good, phone: "555" })).status).toBe(400);
+  });
+  it("refuses a web member without the matching session", async () => {
+    expect((await post(good, {})).status).toBe(401);
+    expect((await post({ ...good, member_id: "web_someone_else" })).status).toBe(403);
   });
   it("returns 503 when the database is not reachable", async () => {
     vi.stubEnv("FAKE_PLACES", "false");

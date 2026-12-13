@@ -6,14 +6,17 @@ import { decrypt, encrypt, readTokenKey } from "./crypto";
 import { fixtureSnapshots } from "./fixtures";
 import { McpAuthError, syncAccount } from "./mcp";
 import { refreshTokens, revokeToken } from "./oauth";
-import { DEMO_MEMBER_ID, type BiltRepo } from "./repo";
+import { isDemoMember, type BiltRepo } from "./repo";
 import { createSqlBiltRepo } from "./repo-sql";
 import type { BiltIdentity, BiltTokens, ToolSnapshot } from "./types";
 
 type Env = Record<string, string | undefined>;
 
-/** FAKE_BILT=true: no call to Bilt. Sign-in and sync use fixture data. */
-export const useFakeBilt = (env: Env = process.env) => env.FAKE_BILT === "true";
+/**
+ * FAKE_BILT=true: no call to Bilt. Sign-in and sync use fixture data.
+ * Only under `netlify dev` (it sets NETLIFY_DEV), so the deployed site never signs anyone in without Bilt.
+ */
+export const useFakeBilt = (env: Env = process.env) => env.FAKE_BILT === "true" && env.NETLIFY_DEV === "true";
 
 /** Longest session. The browser cookie also ends when the browser closes. */
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -43,6 +46,37 @@ export const sessionCookie = (id: string) => serializeCookie(SESSION_COOKIE, id,
 export const clearSessionCookie = () => clearCookie(SESSION_COOKIE);
 
 export const jsonError = (status: number, error: string) => Response.json({ error }, { status });
+
+/** True when the request comes from a page on this same site. Stops other sites from posting to us. */
+export function isSameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  const host = req.headers.get("host") ?? new URL(req.url).host;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * For /api/member and /api/event. A web member id (web_...) needs the session of that same member.
+ * Seeded simulated members (for example m1) have no session and stay open. Returns an error response, or null.
+ */
+export async function checkMemberAccess(req: Request, body: unknown, r?: BiltRepo): Promise<Response | null> {
+  const id = (body as { member_id?: unknown } | null)?.member_id;
+  if (typeof id !== "string" || !id.startsWith("web_")) return null;
+  let signedIn: string | null;
+  try {
+    signedIn = await sessionMember(req, r ?? getBiltRepo());
+  } catch (err) {
+    logError("member access", err);
+    return jsonError(503, "database unavailable");
+  }
+  if (!signedIn) return jsonError(401, "not signed in");
+  if (signedIn !== id) return jsonError(403, "member_id does not match the session");
+  return null;
+}
 
 /** Logs only the error name and the Postgres code. Never values. */
 export function logError(where: string, err: unknown): void {
@@ -110,7 +144,7 @@ export async function syncMember(
   fetchFn: typeof fetch = fetch,
 ): Promise<ToolSnapshot[]> {
   const now = new Date();
-  if (memberId === DEMO_MEMBER_ID || useFakeBilt(env)) {
+  if (isDemoMember(memberId) || useFakeBilt(env)) {
     const snaps = fixtureSnapshots(now);
     await r.replaceSnapshots(memberId, snaps, now.toISOString());
     return snaps;

@@ -1,5 +1,6 @@
 import type { ErrorResponse } from "../../lib/contract";
 import { handleEvent, parseEventRequest } from "../../lib/brain/handlers";
+import { checkMemberAccess } from "../../lib/bilt/server";
 import { buildDeps, fakeEventResponse, useFakeData } from "../../lib/brain/runtime";
 
 // POST /api/event. The phone says "near partner X" or "visited X".
@@ -15,6 +16,9 @@ export default async (req: Request): Promise<Response> => {
   } catch {
     return Response.json({ error: "body must be JSON" } satisfies ErrorResponse, { status: 400 });
   }
+
+  const denied = await checkMemberAccess(req, body);
+  if (denied) return denied;
 
   if (useFakeData()) {
     const parsed = parseEventRequest(body);

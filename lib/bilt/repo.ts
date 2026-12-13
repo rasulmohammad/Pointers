@@ -6,8 +6,18 @@ import { SECTION_ORDER, SECTION_TITLES, type AccountView, type AgentContext, typ
 // Bilt accounts, sessions and MCP snapshots. Tables: netlify/database/migrations/0007_bilt_accounts.sql.
 // One SQL version (repo-sql.ts) and one in-memory version (MemoryBiltRepo, for tests and FAKE mode).
 
-/** The demo member. The repo always marks it as simulated. */
+/** Old shared demo member. New demo visitors each get their own id (newDemoMemberId). */
 export const DEMO_MEMBER_ID = "web_demo";
+/** The member that fake Bilt sign-in (FAKE_BILT, netlify dev only) creates. */
+export const FAKE_MEMBER_ID = "web_bilt_fake-member";
+
+/** A new demo member id for one visitor, so demo visitors never share a phone or a session. */
+export const newDemoMemberId = (): string => `web_demo_${randomBytes(12).toString("base64url")}`;
+
+export const isDemoMember = (id: string): boolean => id === DEMO_MEMBER_ID || id.startsWith("web_demo_");
+
+/** Demo and fake members hold fixture data. The repo always marks them as simulated. */
+export const isSimulatedMember = (id: string): boolean => isDemoMember(id) || id === FAKE_MEMBER_ID;
 const DEMO_NAME = "Demo member";
 
 export interface BiltAccountInput {
@@ -62,7 +72,7 @@ export interface ViewSource {
 }
 
 function who(s: ViewSource) {
-  const demo = s.member_id === DEMO_MEMBER_ID;
+  const demo = isDemoMember(s.member_id);
   return {
     name: demo ? DEMO_NAME : (s.account?.name ?? null),
     email: demo ? null : (s.account?.email ?? null),
@@ -104,7 +114,7 @@ export class MemoryBiltRepo implements BiltRepo {
   async upsertMember(memberId: string) {
     const old = this.members.get(memberId);
     if (old) {
-      if (memberId === DEMO_MEMBER_ID) old.simulated = true;
+      if (isSimulatedMember(memberId)) old.simulated = true;
       return;
     }
     this.members.set(memberId, {
@@ -114,7 +124,7 @@ export class MemoryBiltRepo implements BiltRepo {
       linked_card_ids: [],
       opted_in_texts: false,
       phone: null,
-      simulated: memberId === DEMO_MEMBER_ID,
+      simulated: isSimulatedMember(memberId),
     });
   }
 

@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import { WEB_MEMBER_HOME } from "../brain/repo";
-import { DEMO_MEMBER_ID, buildAccountView, buildAgentContext, newSessionId, type BiltRepo, type StoredBiltAccount, type ViewSource } from "./repo";
+import { isSimulatedMember, buildAccountView, buildAgentContext, newSessionId, type BiltRepo, type StoredBiltAccount, type ViewSource } from "./repo";
 import { SECTION_ORDER, type SectionId, type ToolSnapshot } from "./types";
 
 // SQL version of the Bilt repo, on Netlify Database. Tables: netlify/database/migrations/0007_bilt_accounts.sql.
@@ -66,7 +66,7 @@ export function createSqlBiltRepo(): BiltRepo {
     async upsertMember(memberId) {
       await sql`insert into member (id, home_lat, home_lng, linked_card_ids, opted_in_texts, phone, simulated)
                 values (${memberId}, ${WEB_MEMBER_HOME.lat}, ${WEB_MEMBER_HOME.lng}, '{}', false, null,
-                        ${memberId === DEMO_MEMBER_ID})
+                        ${isSimulatedMember(memberId)})
                 on conflict (id) do update set simulated = member.simulated or excluded.simulated`;
     },
 

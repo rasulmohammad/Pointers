@@ -1,4 +1,3 @@
-import { DEMO_MEMBER_ID } from "../../lib/bilt/repo";
 import {
   clearSessionCookie,
   getBiltRepo,
@@ -31,7 +30,7 @@ export default async (req: Request): Promise<Response> => {
       if (req.method !== "POST") return jsonError(405, "use POST");
       const view = await repo.getAccountView(memberId);
       const last = view?.synced_at ? Date.parse(view.synced_at) : 0;
-      if (memberId !== DEMO_MEMBER_ID && Date.now() - last < MIN_SYNC_GAP_MS) {
+      if (Date.now() - last < MIN_SYNC_GAP_MS) {
         return jsonError(429, "wait before you refresh again");
       }
       try {
