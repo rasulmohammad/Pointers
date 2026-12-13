@@ -289,3 +289,9 @@ Findings:
 - Sat 9 p.m.: added the `bilt` connector (local scope). Created `samples/bilt/`, ignored locally. Sign-in not done yet.
 - Sat, about 9:15 p.m.: Diana signed in through `/mcp` in a terminal. Status: connected and authenticated. The server has 71 tools. Next: step 1 in a new session.
 - Sat Dec 12, about 10 p.m.: step 1 and step 1b done, read-only (about 20 calls, no action tool). Omnisearch searches by location and gives points rates. All 11 partners found, 5 are Bilt dining partners. Diana's account has no Bilt Card, so transactions and spend summary return `CARD_NOT_FOUND`. Open: Checkout merchant (question 8), demo slots (item 18), a teammate with a Bilt Card (item 17). Raw outputs in `samples/bilt/1b-*.json`.
+- Sat, about 11:30 p.m. (branch `diana/bilt-live`, PR on top of Rasul's PR #28): built the live Bilt layer.
+  - Server: `freshAccessToken()` taken out of `syncMember` (same behavior). `lib/bilt/live.ts` and `netlify/functions/bilt-live.ts`: `GET /api/bilt/nearby`, `GET /api/bilt/availability`, `POST /api/bilt/book` (needs `confirm: true`). Demo account and `FAKE_BILT=true` use fixtures and never call Bilt.
+  - App: `src/member/bilt/` (client, search timing, member card, book card, taste profile from reservations). The Nearby list uses Bilt rates when signed in with Bilt.
+  - Browser test with `FAKE_BILT=true` under `netlify dev --port 45454`: sign-in, member card (tier, points, tier progress), Bilt match on Ruby's Kitchen, open tables, confirm step, demo booking. One Bilt search for one position.
+  - Not tested: a real Bilt account (needs Diana's phone sign-in). `make_reservation` was never called.
+  - Local setup: `.env` from `.env.example` with `FAKE_BILT=true` and a new `BILT_TOKEN_KEY`. Migrations 0001 to 0007 applied to the local database.

@@ -126,3 +126,59 @@
 .member__map .leaflet-control-attribution a {
   color: var(--color-text-muted);
 }
+
+/* ---------- Bilt layer ---------- */
+
+.bilt-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.bilt-card__title {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.bilt-card__line {
+  margin: 0;
+}
+
+.bilt-card__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.bilt-book {
+  background: var(--color-value-bg);
+}
+
+.bilt-book__party {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bilt-book__slots,
+.bilt-book__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.bilt-book__ok {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.bilt-book__link {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}

@@ -1,5 +1,5 @@
 import "../styles/tokens.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AccountView, AgentContext } from "../../lib/bilt/types";
 import { AccountScreen } from "../account/AccountScreen";
 import { demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
@@ -8,6 +8,7 @@ import { Landing } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
 import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
+import { biltStatus, reservationNames, tasteFromReservations } from "./bilt/status";
 import { DestinationScreen } from "./DestinationScreen";
 import { legacyCleanup } from "./legacyCleanup";
 import { saveMemberOptIn } from "./memberApi";
@@ -96,6 +97,14 @@ export function MemberApp() {
       .then(setContext)
       .catch(() => setContext(null));
   }, [accountOpen, view]);
+
+  // Tier, points and a taste profile from the member's synced Bilt data.
+  const placeList = places.status === "ready" ? places.data.places : null;
+  const bilt = useMemo(() => {
+    if (!view) return null;
+    const profile = placeList ? tasteFromReservations(reservationNames(view), placeList) : null;
+    return { status: biltStatus(view), profile };
+  }, [view, placeList]);
 
   const account: Account | null = view ? { memberId: view.member_id, name: view.name ?? "Bilt member", liveRewards: live } : null;
 
@@ -230,7 +239,7 @@ export function MemberApp() {
   return (
     <>
       {isLiveRewardsOn(live) ? (
-        <NearbyScreen places={places} setup={LIVE_SETUP} location={location} onChangeCards={openSettings} />
+        <NearbyScreen places={places} setup={LIVE_SETUP} location={location} onChangeCards={openSettings} bilt={bilt} />
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}
