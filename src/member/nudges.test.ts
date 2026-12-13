@@ -30,7 +30,7 @@ const walkNorth = [pt(40.7405, -74.0061, 0), pt(40.7408, -74.0061, 10), pt(40.74
 const rankedNorth = computeNearby({ history: walkNorth, places, cards, linkedCardIds: ["c1"] }).ranked;
 
 describe("pickNudge", () => {
-  it("picks Ruby's when it is ahead and worth more than the threshold", () => {
+  it("picks Ruby's, a Bilt partner within 400 m", () => {
     expect(pickNudge(rankedNorth, new Set(), new Set())?.place.id).toBe("p1");
   });
 
@@ -42,16 +42,28 @@ describe("pickNudge", () => {
     expect(pickNudge(rankedNorth, new Set(), new Set(["p1"]))).toBeNull();
   });
 
-  it("does not nudge for a place behind", () => {
+  it("also nudges for a partner behind", () => {
     const walkSouth = [...walkNorth].reverse().map((p, i) => ({ ...p, timestamp: T0 + i * 10_000 }));
     const ranked = computeNearby({ history: walkSouth, places, cards, linkedCardIds: ["c1"] }).ranked;
-    expect(pickNudge(ranked, new Set(), new Set())).toBeNull();
+    expect(pickNudge(ranked, new Set(), new Set())?.place.id).toBe("p1");
   });
 
-  it("does not nudge while standing still", () => {
+  it("also nudges while standing still", () => {
     const standing = [pt(40.7411, -74.0061, 0), pt(40.7411, -74.0061, 10), pt(40.7411, -74.0061, 20)];
     const ranked = computeNearby({ history: standing, places, cards, linkedCardIds: ["c1"] }).ranked;
-    expect(pickNudge(ranked, new Set(), new Set())).toBeNull();
+    expect(pickNudge(ranked, new Set(), new Set())?.place.id).toBe("p1");
+  });
+
+  it("nudges for a partner of any value", () => {
+    const ruby = rankedNorth.find((r) => r.place.id === "p1") as RankedPlace;
+    expect(pickNudge([{ ...ruby, valueCents: 1, ahead: false }], new Set(), new Set())?.place.id).toBe("p1");
+  });
+
+  it("skips places that are not partners, and closed places", () => {
+    const ruby = rankedNorth.find((r) => r.place.id === "p1") as RankedPlace;
+    const notPartner = { ...ruby, place: { ...ruby.place, partner: null } };
+    expect(pickNudge([notPartner], new Set(), new Set())).toBeNull();
+    expect(pickNudge([{ ...ruby, open: false }], new Set(), new Set())).toBeNull();
   });
 });
 

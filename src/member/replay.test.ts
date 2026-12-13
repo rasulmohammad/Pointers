@@ -108,7 +108,7 @@ describe("record and replay", () => {
     replay.stop();
 
     expect(replay.log).toEqual(live.log);
-    expect(live.log.filter((l) => l.nudge).map((l) => l.nudge)).toEqual(["p1"]);
+    expect(live.log.filter((l) => l.nudge).map((l) => l.nudge)).toEqual(["p1", "p8"]);
     expect(live.log.filter((l) => l.visit).map((l) => l.visit)).toEqual(["p1"]);
   });
 

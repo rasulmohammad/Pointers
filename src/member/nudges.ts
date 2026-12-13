@@ -1,7 +1,7 @@
 // Nudge and visit rules that run on the phone. Pure functions, so live GPS and replay give the same result.
 // The server makes the final nudge decision (daily limit, quiet hours, opt-in).
 
-import { NUDGE_THRESHOLD_CENTS, type RankedPlace } from "../lib/ranking";
+import type { RankedPlace } from "../lib/ranking";
 import { formatRate, formatWalk } from "../ui/format";
 import type { GeoPoint } from "./location";
 
@@ -17,9 +17,9 @@ export const TEXT_RADIUS_METRES = 60;
 export const TEXT_DWELL_MS = 60_000;
 
 /**
- * The best place to nudge for, or null.
- * Rules: a partner, ahead, open (or hours unknown), value at or above the threshold,
- * not sent before in this walk, and not marked "Don't ask here".
+ * The best place to show a pop-up for, or null.
+ * Rules: a Bilt partner in the ranked list (within 400 m, any direction, any value),
+ * open (or hours unknown), not shown before in this walk, and not marked "Don't ask here".
  */
 export function pickNudge(
   ranked: readonly RankedPlace[],
@@ -28,8 +28,7 @@ export function pickNudge(
 ): RankedPlace | null {
   for (const r of ranked) {
     if (!r.place.partner) continue;
-    if (!r.ahead || r.open === false) continue;
-    if (r.valueCents < NUDGE_THRESHOLD_CENTS) continue;
+    if (r.open === false) continue;
     if (sentThisWalk.has(r.place.id) || dontAsk.has(r.place.id)) continue;
     return r;
   }
