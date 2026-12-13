@@ -1,0 +1,7 @@
+name,address,bilt_points_rate,perk,perk_value_cents,accepts_bilt_cash,confirmed,source_url,place_id
+Buvette,42 Grove St,3,Free dessert (FAKE EXAMPLE),600,yes,no,,
+Joe's Pizza,7 Carmine St,2,,,no,no,,
+Joe Coffee,,2,Free pastry (FAKE EXAMPLE),400,no,no,,
+Cafe Cluny,,1,,,no,no,,
+Not A Real Place,1 Nowhere St,3,,,no,no,,
+Via Carota,51 Grove St,,,,no,no,,
