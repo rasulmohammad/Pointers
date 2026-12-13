@@ -62,7 +62,7 @@ export function Badge({ tone = "neutral", children, title }: BadgeProps) {
 /** Shown when a reward is not confirmed by Bilt. */
 export function EstimatedBadge() {
   return (
-    <Badge tone="warning" title="Not confirmed by Bilt. The value is our estimate.">
+    <Badge title="Not confirmed by Bilt. The value is our estimate.">
       Estimated
     </Badge>
   );
@@ -71,7 +71,7 @@ export function EstimatedBadge() {
 /** Shown on every record that comes from simulated data. */
 export function SimulatedBadge() {
   return (
-    <Badge tone="info" title="Demo data. Not a real Bilt member, visit or offer.">
+    <Badge title="Demo data. Not a real Bilt member, visit or offer.">
       Simulated
     </Badge>
   );
@@ -193,10 +193,16 @@ export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onN
       <h3 id={titleId} className="ui-place__name">
         {place.name}
       </h3>
-      <div className="ui-place__value">
-        <span className="ui-place__value-amount">{formatUsd(place.valueCents)}</span>
-        <span className="ui-place__value-label">back</span>
-      </div>
+      {place.valueCents > 0 ? (
+        <div className="ui-place__value">
+          <span className="ui-place__value-amount">{formatUsd(place.valueCents)}</span>
+          <span className="ui-place__value-label">back</span>
+        </div>
+      ) : (
+        <div className="ui-place__value ui-place__value--none">
+          <span className="ui-place__value-label">No rewards</span>
+        </div>
+      )}
     </div>
   );
 

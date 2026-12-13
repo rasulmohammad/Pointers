@@ -3,9 +3,16 @@
 .setup {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
   max-width: var(--content-max);
   margin: 0 auto;
+  /* Side padding comes from the parent screen (.member__body or a card). */
+  padding: var(--space-5) var(--space-1) 0;
+}
+
+/* Inside a card (the gallery), the card gives the padding. */
+.ui-card .setup {
+  padding: 0;
 }
 
 .setup__header {
@@ -16,8 +23,10 @@
 
 .setup__title {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-xxl);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-title);
 }
 
 .setup__lead {
@@ -44,6 +53,7 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-title);
 }
 
 .setup__num {
@@ -78,11 +88,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap-min);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-border);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-5);
+  border: 2px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-weight: var(--font-weight-semibold);
@@ -91,8 +101,8 @@
 }
 
 .setup__card[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-value-bg);
+  border-color: var(--color-primary);
+  background: var(--color-bg);
 }
 
 .setup__check {
@@ -103,24 +113,23 @@
   width: 24px;
   height: 24px;
   border: 2px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   color: var(--color-primary-text);
   font-size: var(--font-size-sm);
 }
 
-/* The white check needs 7:1, so it sits on --color-value (8.1:1), not on the accent. */
 .setup__card[aria-pressed="true"] .setup__check {
-  border-color: var(--color-value);
-  background: var(--color-value);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
 }
 
 .setup__toggles {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -132,7 +141,7 @@
   min-height: var(--tap-min);
   padding: var(--space-3) var(--space-4);
   border: 2px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -147,7 +156,7 @@
 .setup__error {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-error-bg);
   color: var(--color-error);
   font-weight: var(--font-weight-semibold);
@@ -159,6 +168,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
-  background: var(--color-bg);
+  padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--color-bg) var(--space-4));
 }

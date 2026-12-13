@@ -17,6 +17,17 @@ Clear, calm, trusted.
 - **Calm:** no fake urgency, no countdowns, one emoji at most.
 - **Trusted:** show "Estimated" and "Simulated" labels. Never hide where a number comes from.
 
+## Look
+
+Clean and minimal, close to the visual language of the Bilt member app. Use the style only. Do not copy Bilt logos, icons, photos or text.
+
+- White page. Large white cards with a soft shadow and no border.
+- Primary action: a black pill. Secondary action: a light grey pill.
+- Bronze on cream for points and dollar value.
+- Tabs: grey labels, the active tab is black with a short bar under it.
+- Trust labels ("Estimated", "Simulated") are calm grey pills.
+- Title weight 600 with slightly tight spacing. No uppercase.
+
 ## Rules
 
 - Use tokens only. Do not use one-off colors, sizes or spacing.
@@ -32,18 +43,18 @@ Clear, calm, trusted.
 | Token | Value | Use |
 | --- | --- | --- |
 | `--color-bg` | `#ffffff` | Page background |
-| `--color-surface` | `#f4f4f1` | Cards, sheets, input fields |
-| `--color-surface-pressed` | `#e9e9e4` | Pressed state of a surface |
+| `--color-surface` | `#f4f4f2` | Secondary buttons, list rows, muted cards, state boxes |
+| `--color-surface-pressed` | `#e9e9e6` | Pressed state of a surface |
 | `--color-text` | `#111111` | Main text (18.9:1 on bg) |
 | `--color-text-muted` | `#555555` | Secondary text (7.5:1 on bg, 6.8:1 on surface) |
 | `--color-border` | `#6b6b6b` | Input and control borders (5.3:1) |
-| `--color-divider` | `#d6d6d1` | Lines between list rows. Decoration only |
+| `--color-divider` | `#e6e6e3` | Lines between rows, sheet handle. Decoration only |
 | `--color-primary` | `#111111` | Primary button fill |
 | `--color-primary-text` | `#ffffff` | Text on a primary button |
-| `--color-accent` | `#0b7a4b` | Brand green for fills, map pins, toggles and chart bars. Not for text (5.4:1) |
-| `--color-focus` | `#0b7a4b` | Keyboard focus ring |
-| `--color-value` | `#075c38` | Dollar value and points text (8.1:1 on bg) |
-| `--color-value-bg` | `#eaf6ef` | Background behind a value or offer |
+| `--color-accent` | `#8c6a2f` | Bronze for fills: map pins, slow-hour bars. Not for text (5.0:1) |
+| `--color-focus` | `#111111` | Keyboard focus ring |
+| `--color-value` | `#6a4b12` | Bronze text for dollar value and points (7.9:1 on bg, 7.2:1 on value-bg) |
+| `--color-value-bg` | `#faf3e3` | Cream behind a value pill or an offer |
 | `--color-success` | `#075c38` | Success text, for example "Rule saved" |
 | `--color-success-bg` | `#eaf6ef` | Success message background |
 | `--color-warning` | `#6b4100` | "Estimated" badge text, low GPS confidence |
@@ -63,13 +74,14 @@ System font stack. It needs no download.
 | `--font-size-sm` | `14px` | Badges, captions |
 | `--font-size-md` | `17px` | Body text, buttons |
 | `--font-size-lg` | `20px` | Place names, card titles |
-| `--font-size-xl` | `24px` | Screen titles, dollar value on a place card |
+| `--font-size-xl` | `26px` | Screen titles, dollar value on a place card |
 | `--font-size-xxl` | `32px` | Large numbers on the merchant Results screen |
 | `--font-weight-regular` | `400` | Body text |
-| `--font-weight-semibold` | `600` | Buttons, labels |
-| `--font-weight-bold` | `700` | Titles, dollar values |
+| `--font-weight-semibold` | `500` | Buttons, labels |
+| `--font-weight-bold` | `600` | Titles, dollar values |
 | `--line-height-tight` | `1.2` | Titles and numbers |
 | `--line-height-body` | `1.45` | Body text |
+| `--letter-spacing-title` | `-0.01em` | Titles, for a tighter look |
 
 ## Spacing
 
@@ -87,10 +99,10 @@ System font stack. It needs no download.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--radius-sm` | `6px` | Badges, inputs |
-| `--radius-md` | `12px` | Cards, buttons |
-| `--radius-lg` | `20px` | Bottom sheets, the nudge pop-up |
-| `--radius-pill` | `999px` | Toggles, chips |
+| `--radius-sm` | `10px` | Small shapes, chart bars |
+| `--radius-md` | `20px` | List rows, offer boxes, form fields |
+| `--radius-lg` | `32px` | Cards, state boxes, bottom sheets, the nudge pop-up |
+| `--radius-pill` | `999px` | All buttons, badges, chips, toggles, value pills |
 
 ## Size
 
@@ -104,8 +116,8 @@ System font stack. It needs no download.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--shadow-sheet` | `0 -4px 24px rgb(0 0 0 / 0.18)` | Bottom sheet, nudge pop-up |
-| `--shadow-card` | `0 1px 3px rgb(0 0 0 / 0.12)` | Cards on the merchant console |
+| `--shadow-sheet` | `0 -8px 32px rgb(0 0 0 / 0.12)` | Bottom sheet, nudge pop-up |
+| `--shadow-card` | `0 1px 2px rgb(0 0 0 / 0.04), 0 8px 28px rgb(0 0 0 / 0.08)` | All cards. Cards have no border |
 | `--motion-fast` | `150ms` (0 ms with reduced motion) | Button press, toggle |
 | `--motion-base` | `250ms` (0 ms with reduced motion) | List re-order, sheet open |
 | `--ease-out` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | All motion |
@@ -114,5 +126,5 @@ System font stack. It needs no download.
 
 Layout reference only. Do not copy.
 
+- Bilt member app (screenshots from Nikita, Dec 12): cards, pills, tabs and bronze points.
 - Apple Maps place sheets: map on top, one sheet with details.
-- Citymapper lists: large rows, one clear number in each row.
