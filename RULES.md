@@ -54,3 +54,4 @@
 - Netlify Database applies `netlify/database/migrations/*.sql` on every deploy. Never edit a migration after a deploy applied it. Add a new one.
 - `netlify dev` writes bundled code to `.netlify/`. ESLint ignores that folder.
 - The database driver wraps Postgres errors. The Postgres error code is on `err.cause.code`.
+- In a git worktree, `netlify dev` and `netlify db` look in the home folder, not the project. Run `netlify dev --port 45454 --functions netlify/functions`, load `.env` into the shell first (`set -a; . ./.env; set +a`), and apply migrations to the local database by hand if `netlify db migrations apply` cannot find them.
