@@ -6,6 +6,7 @@ import { walkingHeading } from "../lib/geo";
 import { rankPlaces, type RankedPlace } from "../lib/ranking";
 import type { PlaceCardData } from "../ui/components";
 import type { GeoPoint } from "./location";
+import type { LocationStatus } from "./useLiveLocation";
 
 // How many places the list shows. Guess: more than 20 rows is too many while walking.
 export const MAX_LIST_ROWS = 20;
@@ -95,4 +96,12 @@ export function whichPlaceChoices(ranked: readonly RankedPlace[], here: GeoPoint
     .slice(0, 3);
   if (inReach.length < 2) return [];
   return inReach.map((r) => ({ id: r.place.id, name: r.place.name, distanceM: r.distanceMetres }));
+}
+
+/**
+ * True when the map screen starts location by itself. The member already allowed location,
+ * so a new sign-in shows the map and the rewards without the "Show rewards near me" tap.
+ */
+export function shouldAutoStart(i: { locationOptIn: boolean; status: LocationStatus }): boolean {
+  return i.locationOptIn && i.status === "idle";
 }

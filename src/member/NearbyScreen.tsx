@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, PlaceListSkeleton, Toggle } from "../ui/components";
 import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
@@ -6,7 +6,7 @@ import { DemoControls } from "./DemoControls";
 import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
-import { LOW_ACCURACY_METRES, visibleRows, whichPlaceChoices } from "./nearby";
+import { LOW_ACCURACY_METRES, shouldAutoStart, visibleRows, whichPlaceChoices } from "./nearby";
 import type { StoredSetup } from "./setupStore";
 import { QUICK_PICKS, findSpot } from "./spots";
 import type { LiveLocation } from "./useLiveLocation";
@@ -56,6 +56,14 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
   const { replies, textCheck } = useNudges({ ranked, here });
 
   const { status, position, error, updates, start } = location;
+
+  // Start location once when the screen opens. A later stop or a manual spot does not restart it.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
+    if (shouldAutoStart({ locationOptIn: setup.optIns.location, status })) start();
+  }, [setup.optIns.location, status, start]);
 
   // A live GPS point replaces a manual spot.
   useEffect(() => {
