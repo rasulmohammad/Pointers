@@ -54,6 +54,7 @@ One exception: the Bilt brick mark is the member's "you are here" marker on the 
 | `--color-divider` | `#e6e6e3` | Lines between rows, sheet handle. Decoration only |
 | `--color-map-water` | `#cfe2ee` | Light blue for water on the map. Decoration only, never behind text |
 | `--color-map-park` | `#dcebd3` | Light green for parks and grass on the map. Decoration only, never behind text |
+| `--color-map-top` | `#d9363e` | Red for the top-place pin on the map (`src/ui/TopPlaceMark.ts`). Decoration only, never for text |
 | `--color-primary` | `#111111` | Primary button fill |
 | `--color-primary-text` | `#ffffff` | Text on a primary button |
 | `--color-accent` | `#8c6a2f` | Bronze for fills: map pins, slow-hour bars. Not for text (5.0:1) |
