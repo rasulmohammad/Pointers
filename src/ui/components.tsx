@@ -3,6 +3,7 @@
 
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { formatRate, formatUsd, formatWalk } from "./format";
+import { estimateBiltPoints, formatPoints } from "./points";
 import "./ui.css";
 
 // ---------- Button ----------
@@ -163,8 +164,10 @@ export interface PlaceCardData {
   /** Null when the hours are unknown. */
   openNow: boolean | null;
   distanceM: number;
-  /** Total estimated value of a visit, in cents. */
+  /** Total estimated value of a visit, in cents. Used to rank places. The card does not show it. */
   valueCents: number;
+  /** Bilt points a visit earns. If not set, the card estimates it from the cuisine and the rate. */
+  biltPoints?: number;
   /** Null when the place is not a Bilt partner. */
   biltPointsRate: number | null;
   perk: string | null;
@@ -184,23 +187,43 @@ export interface PlaceCardProps {
   onNotToday?: (id: string) => void;
 }
 
+/** Bilt points for this place: the given number, or an estimate. */
+export function placePoints(place: PlaceCardData): number {
+  return place.biltPoints ?? estimateBiltPoints(place.cuisine, place.biltPointsRate);
+}
+
+/**
+ * The one extra that is not Bilt points, for the compact row: the offer, else the perk.
+ * The best card is the same on most rows, so only the full card shows it.
+ */
+export function placeExtra(place: PlaceCardData): string | null {
+  if (place.offer && !place.offer.usedUp) return place.offer.text;
+  return place.perk;
+}
+
+function hasOtherRewards(place: PlaceCardData): boolean {
+  return placeExtra(place) !== null || (place.bestCard !== null && place.bestCard.rate > 0);
+}
+
 export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onNotToday }: PlaceCardProps) {
   const closed = place.openNow === false;
   const titleId = useId();
+  const points = placePoints(place);
+  const extra = placeExtra(place);
 
   const header = (
     <div className="ui-place__top">
       <h3 id={titleId} className="ui-place__name">
         {place.name}
       </h3>
-      {place.valueCents > 0 ? (
-        <div className="ui-place__value">
-          <span className="ui-place__value-amount">{formatUsd(place.valueCents)}</span>
-          <span className="ui-place__value-label">back</span>
+      {points > 0 ? (
+        <div className="ui-place__value" aria-label={`About ${formatPoints(points)} Bilt points`}>
+          <span className="ui-place__value-amount">+{formatPoints(points)}</span>
+          <span className="ui-place__value-label">Bilt points</span>
         </div>
       ) : (
         <div className="ui-place__value ui-place__value--none">
-          <span className="ui-place__value-label">No rewards</span>
+          <span className="ui-place__value-label">{hasOtherRewards(place) ? "No Bilt points" : "No rewards"}</span>
         </div>
       )}
     </div>
@@ -232,7 +255,7 @@ export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onN
       <>
         {header}
         {meta}
-        {place.offer && !place.offer.usedUp && <p className="ui-place__offer-line">{place.offer.text}</p>}
+        {extra && <p className="ui-place__offer-line">+ {extra}</p>}
         {badges}
       </>
     );
@@ -275,7 +298,7 @@ export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onN
         ) : (
           <p className="ui-place__offer">
             <span className="ui-place__offer-label">Your offer</span>
-            {place.offer.text} <span className="ui-place__offer-value">({formatUsd(place.offer.valueCents)})</span>
+            {place.offer.text}
           </p>
         ))}
       {badges}
@@ -304,7 +327,13 @@ export interface NudgePopupProps {
   placeName: string;
   /** One short line with the reason, for example "3x Bilt points plus a free dessert until 5pm". */
   message: string;
-  valueCents: number;
+  /**
+   * Bilt points a visit earns. The title then reads "+75 Bilt points".
+   * If not set, the title falls back to the old dollar text, until the member app passes points.
+   */
+  points?: number;
+  /** Old dollar value. Only used when `points` is not set. */
+  valueCents?: number;
   /** For example "2 min ahead". */
   whereText: string;
   onShowMe: () => void;
@@ -317,7 +346,8 @@ export function NudgePopup({
   open,
   placeName,
   message,
-  valueCents,
+  points,
+  valueCents = 0,
   whereText,
   onShowMe,
   onNotNow,
@@ -342,7 +372,17 @@ export function NudgePopup({
     <div className="ui-nudge" role="dialog" aria-modal="false" aria-labelledby={titleId}>
       <p className="ui-nudge__where">{whereText}</p>
       <h2 id={titleId} className="ui-nudge__title">
-        {placeName}: about <span className="ui-nudge__value">{formatUsd(valueCents)}</span> back
+        {points === undefined ? (
+          <>
+            {placeName}: about <span className="ui-nudge__value">{formatUsd(valueCents)}</span> back
+          </>
+        ) : points > 0 ? (
+          <>
+            {placeName}: <span className="ui-nudge__value">+{formatPoints(points)}</span> Bilt points
+          </>
+        ) : (
+          <>{placeName}: rewards for you</>
+        )}
       </h2>
       <p className="ui-nudge__message">{message}</p>
       <div className="ui-nudge__actions">

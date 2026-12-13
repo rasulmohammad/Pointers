@@ -337,10 +337,6 @@
   font-weight: var(--font-weight-regular);
 }
 
-.ui-place__offer-value {
-  font-weight: var(--font-weight-regular);
-}
-
 .ui-place__offer--used {
   background: var(--color-error-bg);
   color: var(--color-error);

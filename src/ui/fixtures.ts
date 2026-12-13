@@ -3,6 +3,7 @@
 
 import { fakeCards, fakePartners, fakePlaces } from "../../lib/fakes";
 import type { PlaceCardData } from "./components";
+import { estimateBiltPoints } from "./points";
 
 function base(placeId: string): Pick<PlaceCardData, "id" | "name" | "cuisine" | "biltPointsRate" | "perk" | "confirmed"> {
   const place = fakePlaces.find((p) => p.id === placeId);
@@ -69,6 +70,6 @@ export const nearbyPlaces: PlaceCardData[] = [placeWithOffer, placePartner, plac
 export const nudge = {
   placeName: placeWithOffer.name,
   whereText: "2 min ahead",
-  valueCents: placeWithOffer.valueCents,
+  points: estimateBiltPoints(placeWithOffer.cuisine, placeWithOffer.biltPointsRate),
   message: "3x Bilt points plus your dining card, and a free dessert just for you until 5pm.",
 };

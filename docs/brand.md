@@ -25,7 +25,8 @@ One exception: the Bilt brick mark is the member's "you are here" marker on the 
 
 - White page. Large white cards with a soft shadow and no border.
 - Primary action: a black pill. Secondary action: a light grey pill.
-- Bronze on cream for points and dollar value.
+- Bronze on cream for Bilt points.
+- Member screens show Bilt points, not dollars: "+90 Bilt points". Card rewards, perks and offers show apart, because Bilt does not pay them in points. Merchant screens keep dollars.
 - Tabs: grey labels, the active tab is black with a short bar under it.
 - Trust labels ("Estimated", "Simulated") are calm grey pills.
 - Title weight 600 with slightly tight spacing. No uppercase.
@@ -55,7 +56,7 @@ One exception: the Bilt brick mark is the member's "you are here" marker on the 
 | `--color-primary-text` | `#ffffff` | Text on a primary button |
 | `--color-accent` | `#8c6a2f` | Bronze for fills: map pins, slow-hour bars. Not for text (5.0:1) |
 | `--color-focus` | `#111111` | Keyboard focus ring |
-| `--color-value` | `#6a4b12` | Bronze text for dollar value and points (7.9:1 on bg, 7.2:1 on value-bg) |
+| `--color-value` | `#6a4b12` | Bronze text for Bilt points (7.9:1 on bg, 7.2:1 on value-bg) |
 | `--color-value-bg` | `#faf3e3` | Cream behind a value pill or an offer |
 | `--color-success` | `#075c38` | Success text, for example "Rule saved" |
 | `--color-success-bg` | `#eaf6ef` | Success message background |
@@ -76,11 +77,11 @@ System font stack. It needs no download.
 | `--font-size-sm` | `14px` | Badges, captions |
 | `--font-size-md` | `17px` | Body text, buttons |
 | `--font-size-lg` | `20px` | Place names, card titles |
-| `--font-size-xl` | `26px` | Screen titles, dollar value on a place card |
+| `--font-size-xl` | `26px` | Screen titles, points on a place card |
 | `--font-size-xxl` | `32px` | Large numbers on the merchant Results screen |
 | `--font-weight-regular` | `400` | Body text |
 | `--font-weight-semibold` | `500` | Buttons, labels |
-| `--font-weight-bold` | `600` | Titles, dollar values |
+| `--font-weight-bold` | `600` | Titles, points |
 | `--line-height-tight` | `1.2` | Titles and numbers |
 | `--line-height-body` | `1.45` | Body text |
 | `--letter-spacing-title` | `-0.01em` | Titles, for a tighter look |
