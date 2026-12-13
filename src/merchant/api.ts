@@ -71,26 +71,30 @@ export async function postBlast(req: BlastRequest): Promise<BlastReply> {
 
 /** The notice for the merchant. Counts only. */
 export function blastNotice(r: BlastReply): string {
-  if (r.already_sent_today) return "Past customers from the last 7 days were already texted today.";
   return `Texted ${r.sent} past ${r.sent === 1 ? "customer" : "customers"} from the last 7 days.`;
 }
 
 /**
  * Returns a function to call each time the autopilot boost changes.
- * On the first boost start it sends one text blast. After a sent blast it does nothing.
- * After a failed blast, the next boost start tries again.
+ * It sends one text blast when a boost starts after a time with no boost, as in "Play the afternoon".
+ * A boost that already runs when the page loads sends nothing: on load the autopilot replays the day
+ * up to a slow hour at once. A raise (a new rule with no gap) sends nothing. Each new Play sends again.
  * It returns null when it sends nothing. Otherwise it returns the notice and, on success, the merchant ID.
  */
 export function makeBoostBlaster() {
-  let started = false;
+  // True after the blaster saw "no boost". Only then can a boost start send a blast.
+  let armed = false;
   return (merchantName: string, rule: RulesRequest | null): Promise<{ notice: string; merchantId?: string }> | null => {
-    if (!rule || started) return null;
-    started = true;
+    if (!rule) {
+      armed = true;
+      return null;
+    }
+    if (!armed) return null;
+    armed = false;
     const { offer_type, offer_value, offer_cost_cents, hours } = rule;
     return postBlast({ merchant_name: merchantName, offer_type, offer_value, offer_cost_cents, hours: { open: hours.open, close: hours.close } }).then(
       (r) => ({ notice: blastNotice(r), merchantId: r.merchant.id }),
       (err: unknown) => {
-        started = false;
         return { notice: `Text blast not sent: ${err instanceof Error ? err.message.replace(/\.$/, "") : "unknown error"}.` };
       },
     );

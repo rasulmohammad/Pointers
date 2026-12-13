@@ -34,8 +34,8 @@ export interface MerchantConsoleProps {
   welcome?: boolean;
 }
 
-// One text blast per page load, on the first boost start. A module value, so React strict mode
-// and a new console after sign-in do not send it again.
+// One text blast each time a boost starts during Play, never on page load. A module value, so React
+// strict mode and a new console after sign-in do not reset it.
 const blastOnBoost = makeBoostBlaster();
 
 const keyOf = (s: Suggestion) => `${s.target_group}-${s.offer_type}-${s.offer_value}`;
@@ -52,7 +52,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
   const onAutopilotRule = useCallback(
     (r: RulesRequest | null) => {
       setAutoRule(r ? { ...r, id: "autopilot", status: "active", created_at: new Date().toISOString() } : null);
-      // When the first boost starts: text the past customers from the last 7 days. Counts only.
+      // When a boost starts during Play: text the past customers from the last 7 days. Counts only.
       const sending = blastOnBoost(merchantName, r);
       if (!sending) return;
       setNotice("Texting past customers from the last 7 days.");

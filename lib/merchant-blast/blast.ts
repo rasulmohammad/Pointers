@@ -10,7 +10,7 @@ import { resolveMerchant } from "./resolve";
 // It texts the recent customers of the merchant a Bilt bonus for the given hours.
 // The reply has counts only. It never holds a phone, a member ID or the message text.
 
-/** The most texts for one merchant in one New York day. */
+/** The most texts in one blast. There is no daily limit: each blast texts the customers again (demo choice, Dec 13). */
 export const BLAST_CAP = 25;
 
 export const NO_MATCH = "no clear match for merchant name";
@@ -94,10 +94,10 @@ export async function handleBlast(deps: Deps, raw: unknown): Promise<HandlerResu
   const place = match.place;
   const placeName = prettyName(place.name);
 
-  // One rule for each merchant and New York day. Paused, so the nudge engine and the console rule list
+  // One rule for each blast. Paused, so the nudge engine and the console rule list
   // do not use it. The inbound YES reply and the results page find it through the offer rows.
   const rule: OfferRule = {
-    id: `autopilot_${place.id}_${localParts(now).dayKey}`,
+    id: `autopilot_${place.id}_${localParts(now).dayKey}_${deps.newId("b")}`,
     merchant_id: place.id,
     target_group: "nearby_slow_hour",
     offer_type: req.offer_type,
@@ -110,22 +110,15 @@ export async function handleBlast(deps: Deps, raw: unknown): Promise<HandlerResu
   };
   await repo.ensureRule(rule);
 
-  const [visits, members, merchantOffers] = await Promise.all([
-    repo.listPlaceVisits(place.id),
-    repo.listMembers(),
-    repo.listMerchantOffers(place.id),
-  ]);
+  const [visits, members] = await Promise.all([repo.listPlaceVisits(place.id), repo.listMembers()]);
   const found = pastCustomers(visits, members, place.id, now);
-  const texted = new Set(merchantOffers.filter((o) => o.rule.id === rule.id).map((o) => o.offer.member_id));
-  const fresh = found.filter((r) => !texted.has(r.member_id));
-  // The cap counts every text for this rule today, also texts from earlier calls.
-  const batch = fresh.slice(0, Math.max(0, BLAST_CAP - texted.size));
+  const batch = found.slice(0, BLAST_CAP);
 
   const text = blastText({ placeName, offerLabel: offerLabel(req.offer_type, req.offer_value), ...req.hours });
   let sent = 0;
   let failed = 0;
   for (const r of batch) {
-    // Save the offer first, so a second call does not text this member again.
+    // Save the offer first, so the YES reply can find it.
     const offer: Offer = {
       id: deps.newId("o"),
       rule_id: rule.id,
@@ -139,7 +132,7 @@ export async function handleBlast(deps: Deps, raw: unknown): Promise<HandlerResu
     try {
       await repo.insertOffer(offer);
     } catch (err) {
-      // A second call at the same time saved this member first. That call sends the text.
+      // The unique index refused a second offer for this member and rule. Do not text twice.
       if (isDuplicate(err)) continue;
       throw err;
     }
@@ -155,7 +148,7 @@ export async function handleBlast(deps: Deps, raw: unknown): Promise<HandlerResu
   }
 
   console.log(
-    `merchant-blast: place=${place.id} rule=${rule.id} found=${found.length} already=${found.length - fresh.length} sent=${sent} failed=${failed}`,
+    `merchant-blast: place=${place.id} rule=${rule.id} found=${found.length} sent=${sent} failed=${failed}`,
   );
   return {
     status: 200,
@@ -165,7 +158,8 @@ export async function handleBlast(deps: Deps, raw: unknown): Promise<HandlerResu
       recipients: Math.min(found.length, BLAST_CAP),
       sent,
       failed,
-      already_sent_today: found.length > 0 && batch.length === 0,
+      // Always false since the daily limit was removed. Kept so the reply shape does not change.
+      already_sent_today: false,
     },
   };
 }
