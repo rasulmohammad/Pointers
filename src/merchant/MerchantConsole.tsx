@@ -142,6 +142,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
           <h1 className="m-h1">{data.merchant.name}</h1>
           {data.traffic_source && (
             <p className="m-source">
+              {data.traffic_source.live && <span className="m-source__live" aria-label="Live" />}
               <strong>{data.traffic_source.label}.</strong> {data.traffic_source.detail}
             </p>
           )}

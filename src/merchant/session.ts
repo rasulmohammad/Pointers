@@ -1,6 +1,6 @@
 // Demo merchant sign-in, kept in this browser only. There is no real merchant account yet.
 
-import { pickBusyPlace, nyDayOfWeek } from "./busy-times";
+import { busyToTraffic, nyDayOfWeek, pickBusyPlace, type LiveBusyResponse } from "./busy-times";
 import { busySnapshot } from "./busy-snapshot";
 import { fakeMerchantData, type MerchantData } from "./data";
 
@@ -21,14 +21,44 @@ export const DEMO_MERCHANT = {
 const savedAt = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
+const nyTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
+/** The restaurant the console shows: the first saved place with data for today. Null: the demo restaurant. */
+export function busyPlaceId(day = nyDayOfWeek()): string | null {
+  return busySnapshot.fetched_at ? (pickBusyPlace(busySnapshot, day)?.place.placeId ?? null) : null;
+}
+
 /**
- * The console's data. With a busy-times snapshot: a real restaurant's name and Google busy times,
- * with simulated sales and stock. Without one: the demo restaurant.
+ * The console's data. With a live String reply: that restaurant's busy times, read now.
+ * Else with a busy-times snapshot: the saved busy times. Without either: the demo restaurant.
+ * Sales, stock and members are always simulated.
  */
-export function merchantData(day = nyDayOfWeek()): MerchantData & { detail: string } {
+export function merchantData(day = nyDayOfWeek(), live: LiveBusyResponse | null = null): MerchantData & { detail: string } {
+  const liveTraffic = live ? busyToTraffic(live.place, day) : null;
+  if (live && liveTraffic) {
+    const p = live.place;
+    const parts = [
+      `Read ${nyTime(live.fetched_at)}`,
+      p.openStatus,
+      p.rating != null ? `${p.rating} stars${p.reviewCount != null ? ` (${p.reviewCount.toLocaleString("en-US")} reviews)` : ""}` : null,
+      p.liveBusyness ? `Google says ${p.liveBusyness.pct}% busy now` : "No live reading from Google this hour",
+    ].filter(Boolean);
+    return {
+      ...fakeMerchantData,
+      merchant: { id: DEMO_MERCHANT.id, name: p.name },
+      traffic: liveTraffic,
+      detail: p.address || "Chelsea",
+      traffic_source: {
+        label: "Busy times: Google Maps, live through String",
+        detail: `${parts.join(" · ")}. Sales, stock and members are simulated.`,
+        live: true,
+      },
+    };
+  }
   const real = busySnapshot.fetched_at ? pickBusyPlace(busySnapshot, day) : null;
   if (!real) return { ...fakeMerchantData, merchant: DEMO_MERCHANT, detail: "Chelsea · demo restaurant" };
-  const live = real.place.liveBusyness;
+  const saved = real.place.liveBusyness;
   return {
     ...fakeMerchantData,
     merchant: { id: DEMO_MERCHANT.id, name: real.place.name },
@@ -38,10 +68,22 @@ export function merchantData(day = nyDayOfWeek()): MerchantData & { detail: stri
       label: "Busy times: Google Maps, read with String",
       detail:
         `Saved ${savedAt(busySnapshot.fetched_at!)}` +
-        (live ? ` · Google live reading then: ${live.pct}% busy` : "") +
+        (saved ? ` · Google live reading then: ${saved.pct}% busy` : "") +
         ". Sales, stock and members are simulated.",
     },
   };
+}
+
+/** GET /api/busy-times for one place. Null when String or the server did not reply: the caller keeps the saved data. */
+export async function fetchLiveBusy(placeId: string): Promise<LiveBusyResponse | null> {
+  try {
+    const res = await fetch(`/api/busy-times?placeId=${encodeURIComponent(placeId)}`);
+    if (!res.ok) return null;
+    const body = (await res.json()) as LiveBusyResponse;
+    return body?.place?.placeId === placeId ? body : null;
+  } catch {
+    return null;
+  }
 }
 
 export function loadMerchantSession(): MerchantSession | null {

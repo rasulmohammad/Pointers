@@ -14,7 +14,8 @@ export interface MerchantData {
   /** True: every number here is simulated. */
   simulated: boolean;
   /** Where the usual visits by hour come from. Absent: demo numbers. */
-  traffic_source?: { label: string; detail: string };
+  /** Where the busy times come from. live: read from String when the page opened. */
+  traffic_source?: { label: string; detail: string; live?: boolean };
 }
 
 const merchantPlace = fakePlaces.find((p) => p.id === fakeSuggestionsResponse.merchant_id) ?? fakePlaces[0];
