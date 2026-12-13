@@ -46,15 +46,33 @@ interface MapViewProps {
   /** Height in px. Null: no fixed height, so CSS sets it (see `.member__map--tall`). */
   height?: number | null;
   onSelectPlace?: (id: string) => void;
+  /** The picked place. When `focusSeq` changes, the map moves to center it and stops following the member. */
+  focusId?: string | null;
+  focusSeq?: number;
 }
 
-/** Map event fired when the member taps a pin. */
-const PIN_SELECT = "pinselect";
+/** Map event fired when the member picks a place (pin, list or pop-up). */
+const PLACE_FOCUS = "placefocus";
+
+/** Moves the map to center the picked place each time `seq` changes. */
+function FocusPlace({ places, id, seq }: { places: readonly MapPlace[]; id: string | null; seq: number }) {
+  const map = useMap();
+  const placesRef = useRef(places);
+  placesRef.current = places;
+  useEffect(() => {
+    if (!seq || !id) return;
+    const p = placesRef.current.find((x) => x.id === id);
+    if (!p) return;
+    map.fire(PLACE_FOCUS);
+    map.panTo([p.lat, p.lng], { animate: true });
+  }, [map, id, seq]);
+  return null;
+}
 
 /**
  * Tap areas: an invisible circle around each pin, about a fingertip wide,
  * so a tap on a phone hits the pin as easily as a mouse click.
- * A tap selects the place and moves the map to center the pin.
+ * A tap picks the place. The screen then outlines its row, and FocusPlace centers the map on it.
  * The top place is last, so it wins where two areas overlap.
  */
 function PinTapAreas({
@@ -66,10 +84,8 @@ function PinTapAreas({
   fill: string;
   onSelectPlace?: (id: string) => void;
 }) {
-  const map = useMap();
   const select = (p: MapPlace) => {
-    map.fire(PIN_SELECT);
-    map.panTo([p.lat, p.lng], { animate: true });
+    // The screen picks the place. FocusPlace then centers the map on it.
     onSelectPlace?.(p.id);
   };
   return (
@@ -95,8 +111,8 @@ function PinTapAreas({
 }
 
 /**
- * Moves the map to follow the dot. A drag or a pin tap stops it.
- * Then a "Back to me" button shows: it moves the map to the dot and starts following again.
+ * Moves the map to follow the dot. A drag or a picked place stops it.
+ * Then a round return button shows: it moves the map to the dot and starts following again.
  */
 function FollowDot({ position }: { position: GeoPoint | null }) {
   const map = useMap();
@@ -105,12 +121,12 @@ function FollowDot({ position }: { position: GeoPoint | null }) {
 
   useEffect(() => {
     const stop = () => setFollowing(false);
-    // A drag or a pin tap means the member looks elsewhere: stop moving the map to the dot.
+    // A drag or a picked place means the member looks elsewhere: stop moving the map to the dot.
     map.on("dragstart", stop);
-    map.on(PIN_SELECT, stop);
+    map.on(PLACE_FOCUS, stop);
     return () => {
       map.off("dragstart", stop);
-      map.off(PIN_SELECT, stop);
+      map.off(PLACE_FOCUS, stop);
     };
   }, [map]);
 
@@ -131,13 +147,19 @@ function FollowDot({ position }: { position: GeoPoint | null }) {
   if (following || !position) return null;
 
   return (
-    <button ref={button} type="button" className="member-map__back" onClick={() => setFollowing(true)}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+    <button
+      ref={button}
+      type="button"
+      className="member-map__back"
+      aria-label="Back to my location"
+      title="Back to my location"
+      onClick={() => setFollowing(true)}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
         <circle cx="12" cy="12" r="3.5" fill="currentColor" />
         <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2" />
         <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      Back to me
     </button>
   );
 }
@@ -165,7 +187,14 @@ function useMapColors() {
   );
 }
 
-export function MapView({ position, places = [], height = 280, onSelectPlace }: MapViewProps) {
+export function MapView({
+  position,
+  places = [],
+  height = 280,
+  onSelectPlace,
+  focusId = null,
+  focusSeq = 0,
+}: MapViewProps) {
   const c = useMapColors();
   return (
     <MapContainer
@@ -210,6 +239,7 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
         </>
       )}
       <FollowDot position={position} />
+      <FocusPlace places={places} id={focusId} seq={focusSeq} />
     </MapContainer>
   );
 }

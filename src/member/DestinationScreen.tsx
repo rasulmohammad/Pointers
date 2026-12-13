@@ -33,6 +33,13 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
   const [query, setQuery] = useState("");
   const [miss, setMiss] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Counts picks, so the map centers again when the same place is picked twice.
+  const [focusSeq, setFocusSeq] = useState(0);
+  /** Pick a place from the list, a pin or the pop-up: outline the row and center the map on it. */
+  const select = (id: string) => {
+    setSelectedId(id);
+    setFocusSeq((n) => n + 1);
+  };
   const inputId = useId();
   const data = places.status === "ready" ? places.data : null;
 
@@ -84,8 +91,10 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
           position={chosen ? here : null}
           places={pins}
           height={null}
+          focusId={selectedId}
+          focusSeq={focusSeq}
           onSelectPlace={(id) => {
-            setSelectedId(id);
+            select(id);
             scrollToRow(id);
           }}
         />
@@ -169,7 +178,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
         ) : !chosen ? null : rows.length === 0 ? (
           <NothingNearby />
         ) : (
-          <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
+          <PlaceList rows={rows} selectedId={selectedId} onSelect={select} />
         )}
       </section>
     </main>
