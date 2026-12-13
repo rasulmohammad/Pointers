@@ -228,9 +228,9 @@ describe("decideNudge", () => {
     const late = rule({ hours: { open: "11:00", close: "02:00" } });
     expect(decideNudge(input({ rules: [late] })).nudge).toBe(true);
   });
-  it("does not nudge when the place is closed", () => {
+  it("ignores opening hours: nudges when the place is closed", () => {
     const closed = { ...place, hours: { wed: [{ open: "17:00", close: "22:00" }] } };
-    expect(decideNudge(input({ place: closed })).reason).toBe("place_closed");
+    expect(decideNudge(input({ place: closed })).nudge).toBe(true);
   });
   it("ignores a member outside the target group", () => {
     expect(decideNudge(input({ memberVisits: [] })).reason).toBe("not_in_target_group");
@@ -279,12 +279,12 @@ describe("decideNudge for a Bilt partner", () => {
   it("keeps a merchant rule that passes", () => {
     expect(decideNudge(input({ partner })).rule?.id).toBe("r1");
   });
-  it("still respects quiet hours, member limits and closed places", () => {
+  it("still respects quiet hours and member limits, and ignores opening hours", () => {
     expect(decideNudge(input({ partner, rules: [], now: new Date("2026-12-10T02:30:00Z") })).reason).toBe("quiet_hours");
     const many = [offer({ id: "a" }), offer({ id: "b" }), offer({ id: "c" })];
     expect(decideNudge(input({ partner, rules: [], memberOffers: many })).reason).toBe("member_limit_reached");
     const closed = { ...place, hours: { wed: [{ open: "17:00", close: "22:00" }] } };
-    expect(decideNudge(input({ partner, rules: [], place: closed })).reason).toBe("place_closed");
+    expect(decideNudge(input({ partner, rules: [], place: closed })).nudge).toBe(true);
   });
   it("has a 7-day cooldown for the partner rule", () => {
     const sent = offer({ rule_id: "pts_nyc-1", sent_at: daysAgo(3) });

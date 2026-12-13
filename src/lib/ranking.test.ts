@@ -110,10 +110,13 @@ describe("rank", () => {
 
   it("gives a closed place rank 0", () => {
     expect(rankScore(1000, 50, false, true)).toBe(0);
+  });
+
+  it("ignores opening hours: a closed place ranks as hours unknown", () => {
     const closed = place("closed", 40.7401, -74.0, { hours: { sat: [{ open: "08:00", close: "09:00" }] } });
     const [r] = rankPlaces([closed], { here, heading: null, cards, linkedCardIds: [], now });
-    expect(r.open).toBe(false);
-    expect(r.score).toBe(0);
+    expect(r.open).toBeNull();
+    expect(r.score).toBeGreaterThan(0);
   });
 
   it("treats unknown hours as open", () => {

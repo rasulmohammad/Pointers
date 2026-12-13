@@ -217,7 +217,9 @@ export function rankPlaces(places: readonly PlaceWithRewards[], ctx: RankContext
     const distanceMetres = walkingDistance(ctx.here, place);
     if (distanceMetres > radius) continue;
     const valueCents = placeValueCents(place, rate, ctx.offerCentsByPlace?.[place.id] ?? 0, ctx.profile);
-    const open = isOpenNow(place.hours, ctx.now);
+    // ASSUMPTION: the demo runs at night when every place is closed, so opening hours are ignored.
+    // Null means "hours unknown", which counts as open everywhere in the app.
+    const open = null;
     const ahead = isAhead(ctx.heading, ctx.here, place);
     const taste = tasteMatch(place.cuisine, ctx.profile);
     const row: RankedPlace = {

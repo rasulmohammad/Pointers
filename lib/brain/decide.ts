@@ -10,7 +10,7 @@ import {
 } from "./assumptions";
 import { memberGroups } from "./groups";
 import type { MerchantStats } from "./stats";
-import { clockToMinutes, DAY_MS, isPlaceOpen, localParts } from "./time";
+import { clockToMinutes, DAY_MS, localParts } from "./time";
 
 export interface DecideInput {
   kind: EventKind;
@@ -102,10 +102,10 @@ export function decideNudge(i: DecideInput): Decision {
   const inCooldown = (ruleId: string) =>
     limits.ruleLimits && i.memberOffers.some((o) => o.rule_id === ruleId && new Date(o.sent_at).getTime() >= cooldown);
 
+  // ASSUMPTION: opening hours are ignored (the demo runs at night). Quiet hours still apply.
   // No merchant rule passes: a Bilt partner still offers its points rate.
   const partnerFallback = (reason: string): Decision => {
     if (!i.partner) return { ...NO, reason };
-    if (!isPlaceOpen(i.place.hours, i.now)) return { ...NO, reason: "place_closed" };
     const rule = partnerRule(i.partner, i.now.toISOString());
     if (inCooldown(rule.id)) return { ...NO, reason: "rule_cooldown" };
     return { nudge: true, reason: "nudged", rule, group: null, channel };
@@ -135,10 +135,6 @@ export function decideNudge(i: DecideInput): Decision {
     const inWindow = close > open ? nowMin >= open && nowMin < close : nowMin >= open || nowMin < close;
     if (!inWindow) {
       fail("outside_rule_hours");
-      continue;
-    }
-    if (!isPlaceOpen(i.place.hours, i.now)) {
-      fail("place_closed");
       continue;
     }
     if (!groups.includes(rule.target_group)) {
