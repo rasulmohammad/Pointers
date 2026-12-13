@@ -1,4 +1,4 @@
-import type { Member, Offer, OfferRule, Partner, Place, Visit } from "../contract";
+import type { Member, MemberOptInRequest, Offer, OfferRule, Partner, Place, Visit } from "../contract";
 
 /** An offer with the rule it came from. Used for results and for a YES reply. */
 export interface OfferWithRule {
@@ -12,6 +12,12 @@ export interface BrainRepo {
   getMemberByPhone(phone: string): Promise<Member | null>;
   listMembers(): Promise<Member[]>;
   setOptedIn(memberId: string, optedIn: boolean): Promise<void>;
+  /**
+   * Creates or updates a web member with its phone and text opt-in. The caller validates the request.
+   * One phone belongs to one member: other members with the same phone lose it and their opt-in.
+   * Then a STOP reply always finds the member that gets the texts.
+   */
+  upsertMemberOptIn(r: MemberOptInRequest): Promise<Member>;
 
   getPlace(id: string): Promise<Place | null>;
   getPartner(placeId: string): Promise<Partner | null>;
@@ -45,6 +51,9 @@ export interface MemorySeed {
   offers?: Offer[];
 }
 
+/** Home point for new web members: the demo member home (netlify/database/migrations/0006_demo_member.sql). */
+export const WEB_MEMBER_HOME = { lat: 40.7345, lng: -74.0035 } as const;
+
 const byTimeDesc = (a: Offer, b: Offer) => b.sent_at.localeCompare(a.sent_at);
 
 /** In-memory repo for tests. Not for production: it forgets everything on restart. */
@@ -77,6 +86,31 @@ export class MemoryRepo implements BrainRepo {
   async setOptedIn(memberId: string, optedIn: boolean) {
     const m = this.members.find((x) => x.id === memberId);
     if (m) m.opted_in_texts = optedIn;
+  }
+  async upsertMemberOptIn(r: MemberOptInRequest) {
+    for (const o of this.members) {
+      if (r.phone !== null && o.phone === r.phone && o.id !== r.member_id) {
+        o.phone = null;
+        o.opted_in_texts = false;
+      }
+    }
+    let m = this.members.find((x) => x.id === r.member_id);
+    if (m) {
+      m.phone = r.phone;
+      m.opted_in_texts = r.opted_in_texts;
+    } else {
+      m = {
+        id: r.member_id,
+        home_lat: WEB_MEMBER_HOME.lat,
+        home_lng: WEB_MEMBER_HOME.lng,
+        linked_card_ids: [],
+        opted_in_texts: r.opted_in_texts,
+        phone: r.phone,
+        simulated: false,
+      };
+      this.members.push(m);
+    }
+    return { ...m, linked_card_ids: [...m.linked_card_ids] };
   }
   async getPlace(id: string) {
     return this.places.find((p) => p.id === id) ?? null;

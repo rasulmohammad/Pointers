@@ -157,6 +157,21 @@ export interface EventResponse {
   message: string | null;
 }
 
+/**
+ * POST /member. Onboarding saves the text opt-in of a web member.
+ * member_id must start with "web_". phone is US E.164 (+1 and 10 digits).
+ * opted_in_texts true needs a phone. When it is false, the server stores phone as null.
+ */
+export interface MemberOptInRequest {
+  member_id: string;
+  phone: string | null;
+  opted_in_texts: boolean;
+}
+export interface MemberOptInResponse {
+  member_id: string;
+  opted_in_texts: boolean;
+}
+
 /** GET /suggestions?merchant=<place id> */
 export interface SuggestionsRequest {
   merchant: string;
