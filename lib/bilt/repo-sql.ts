@@ -113,6 +113,13 @@ export function createSqlBiltRepo(): BiltRepo {
       await sql`delete from bilt_account where member_id = ${memberId}`;
     },
 
+    async deleteMemberData(memberId) {
+      await sql`delete from bilt_snapshot where member_id = ${memberId}`;
+      await sql`delete from bilt_session where member_id = ${memberId}`;
+      await sql`delete from bilt_account where member_id = ${memberId}`;
+      await sql`update member set phone = null, opted_in_texts = false where id = ${memberId}`;
+    },
+
     async deleteOrphanAccounts(now = Date.now()) {
       const at = new Date(now).toISOString();
       await sql`delete from bilt_session where expires_at <= ${at}`;

@@ -15,4 +15,12 @@ Bilt accepts only the return address `http://localhost:45454/callback`. So Bilt 
 
 On the deployed site, use "Try the demo account". Its data is fake and marked "Simulated data".
 
+### Saved copy of real Bilt data on the deployed site
+
+1. Sign in with Bilt locally (steps above). Then run `NETLIFY_DB_URL=postgres://postgres:postgres@localhost:<port>/postgres npm run bilt:capture`. It calls every read tool and saves the results. The port of the local database changes on each start.
+2. Set `DEMO_VAULT_CODE` and `DEMO_VAULT_SECRET` (8 characters or more each) in `.env` and in the Netlify site settings.
+3. Run `NETLIFY_DB_URL=... npm run bilt:vault -- push https://<site>.netlify.app`.
+4. On the deployed site, select "Sign in with your code". Type any phone number, then `DEMO_VAULT_CODE`.
+5. After the event, run `npm run bilt:vault -- delete https://<site>.netlify.app`. It deletes the copy, the phone and all sessions.
+
 `GET /api/me/context` gives the signed-in member's Bilt data as JSON for an agent.
