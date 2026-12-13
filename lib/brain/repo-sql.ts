@@ -106,6 +106,14 @@ export function createSqlRepo(): BrainRepo {
       return rows[0] ?? null;
     },
 
+    async ensureRule(r) {
+      await sql`insert into offer_rule (id, merchant_id, target_group, offer_type, offer_value, offer_cost_cents,
+                                        hours, daily_limit, status, created_at)
+                values (${r.id}, ${r.merchant_id}, ${r.target_group}, ${r.offer_type}, ${r.offer_value},
+                        ${r.offer_cost_cents}, ${JSON.stringify(r.hours)}::jsonb, ${r.daily_limit}, ${r.status}, ${r.created_at})
+                on conflict (id) do update set offer_value = excluded.offer_value`;
+    },
+
     async listActiveRules(merchantId) {
       const rows = await sql<Row>`select id, merchant_id, target_group, offer_type, offer_value, offer_cost_cents,
                                          hours, daily_limit, status, created_at

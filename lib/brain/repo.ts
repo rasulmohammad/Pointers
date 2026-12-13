@@ -23,6 +23,8 @@ export interface BrainRepo {
   getPartner(placeId: string): Promise<Partner | null>;
 
   listActiveRules(merchantId: string): Promise<OfferRule[]>;
+  /** Saves a rule once. Used for the Bilt partner points rule. A second call updates the points rate. */
+  ensureRule(r: OfferRule): Promise<void>;
 
   listMemberVisits(memberId: string): Promise<Visit[]>;
   listPlaceVisits(placeId: string): Promise<Visit[]>;
@@ -120,6 +122,9 @@ export class MemoryRepo implements BrainRepo {
   }
   async listActiveRules(merchantId: string) {
     return this.rules.filter((r) => r.merchant_id === merchantId && r.status === "active");
+  }
+  async ensureRule(r: OfferRule) {
+    this.rules = [...this.rules.filter((x) => x.id !== r.id), r];
   }
   async listMemberVisits(memberId: string) {
     return this.visits.filter((v) => v.member_id === memberId);
