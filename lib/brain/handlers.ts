@@ -9,7 +9,7 @@ import type {
   SuggestionsResponse,
   Visit,
 } from "../contract";
-import { DIRECTIONS_WINDOW_MIN, MIN_GROUP_SIZE, REDEEM_WINDOW_HOURS } from "./assumptions";
+import { DIRECTIONS_WINDOW_MIN, MIN_GROUP_SIZE, nudgeLimits, REDEEM_WINDOW_HOURS } from "./assumptions";
 import { decideNudge } from "./decide";
 import { normalizePhone, type TextSender } from "./photon";
 import { applyReply, parseReply } from "./replies";
@@ -109,6 +109,7 @@ export async function handleEvent(deps: Deps, raw: unknown): Promise<HandlerResu
     ),
     stats,
     now,
+    limits: nudgeLimits(deps.env),
   });
   if (!decision.nudge || !decision.rule || !decision.channel) {
     return { status: 200, body: { nudged: false, reason: decision.reason, offer: null, message: null } };

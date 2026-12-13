@@ -23,6 +23,37 @@ export const QUIET_END_MIN = 9 * 60;
 /** The same rule does not offer to the same member twice inside this many days. */
 export const RULE_COOLDOWN_DAYS = 7;
 
+/**
+ * NUDGE_MODE env flag. Default "test".
+ * - test: 1 nudge every 20 seconds. No quiet hours, cooldown or daily limit.
+ * - demo: 3 nudges in 10 minutes. No cooldown or daily limit.
+ * - live: the design rules. 3 nudges in 24 hours, quiet hours, cooldown and daily limit.
+ */
+export type NudgeMode = "test" | "demo" | "live";
+
+export interface NudgeLimits {
+  mode: NudgeMode;
+  /** Most nudges for one member inside the window. */
+  maxNudges: number;
+  windowMs: number;
+  quietHours: boolean;
+  /** The rule cooldown and the rule daily limit. */
+  ruleLimits: boolean;
+}
+
+const LIMITS: Record<NudgeMode, NudgeLimits> = {
+  test: { mode: "test", maxNudges: 1, windowMs: 20_000, quietHours: false, ruleLimits: false },
+  demo: { mode: "demo", maxNudges: 3, windowMs: 10 * 60_000, quietHours: true, ruleLimits: false },
+  live: { mode: "live", maxNudges: MEMBER_NUDGE_LIMIT_24H, windowMs: 86_400_000, quietHours: true, ruleLimits: true },
+};
+
+export const LIVE_LIMITS = LIMITS.live;
+
+export function nudgeLimits(env: Record<string, string | undefined>): NudgeLimits {
+  const mode = env.NUDGE_MODE;
+  return mode === "demo" || mode === "live" ? LIMITS[mode] : LIMITS.test;
+}
+
 /** A text reply of YES counts for the latest text offer inside this window. */
 export const DIRECTIONS_WINDOW_MIN = 180;
 

@@ -1,8 +1,9 @@
 import type { Channel, EventKind, Member, Offer, OfferRule, Place, TargetGroup, Visit } from "../contract";
 import {
   GROUP_PRIORITY,
-  MEMBER_NUDGE_LIMIT_24H,
+  LIVE_LIMITS,
   NUDGE_MIN_VALUE_CENTS,
+  type NudgeLimits,
   QUIET_END_MIN,
   QUIET_START_MIN,
   RULE_COOLDOWN_DAYS,
@@ -26,6 +27,8 @@ export interface DecideInput {
   sentTodayByRule: Record<string, number>;
   stats: MerchantStats;
   now: Date;
+  /** From NUDGE_MODE. Without it, the live design rules apply. */
+  limits?: NudgeLimits;
 }
 
 export interface Decision {
@@ -61,11 +64,12 @@ const REASON_RANK = [
 export function decideNudge(i: DecideInput): Decision {
   if (i.kind === "visited") return { ...NO, reason: "visit_recorded" };
   if (i.valueCents < NUDGE_MIN_VALUE_CENTS) return { ...NO, reason: "value_too_low" };
-  if (isQuietHours(i.now)) return { ...NO, reason: "quiet_hours" };
+  const limits = i.limits ?? LIVE_LIMITS;
+  if (limits.quietHours && isQuietHours(i.now)) return { ...NO, reason: "quiet_hours" };
 
-  const since = i.now.getTime() - DAY_MS;
-  const last24h = i.memberOffers.filter((o) => new Date(o.sent_at).getTime() >= since).length;
-  if (last24h >= MEMBER_NUDGE_LIMIT_24H) return { ...NO, reason: "member_limit_reached" };
+  const since = i.now.getTime() - limits.windowMs;
+  const recent = i.memberOffers.filter((o) => new Date(o.sent_at).getTime() >= since).length;
+  if (recent >= limits.maxNudges) return { ...NO, reason: "member_limit_reached" };
 
   if (i.rules.length === 0) return { ...NO, reason: "no_active_rule" };
 
@@ -108,11 +112,11 @@ export function decideNudge(i: DecideInput): Decision {
     }
     const cooldown = i.now.getTime() - RULE_COOLDOWN_DAYS * DAY_MS;
     const repeated = i.memberOffers.some((o) => o.rule_id === rule.id && new Date(o.sent_at).getTime() >= cooldown);
-    if (repeated) {
+    if (limits.ruleLimits && repeated) {
       fail("rule_cooldown");
       continue;
     }
-    if ((i.sentTodayByRule[rule.id] ?? 0) >= rule.daily_limit) {
+    if (limits.ruleLimits && (i.sentTodayByRule[rule.id] ?? 0) >= rule.daily_limit) {
       fail("daily_limit_reached");
       continue;
     }

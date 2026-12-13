@@ -100,6 +100,7 @@ describe("handleEvent", () => {
   });
   it("does not nudge twice for the same rule", async () => {
     const { deps } = setup();
+    deps.env = { NUDGE_MODE: "live" };
     await handleEvent(deps, ev());
     const second = (await handleEvent(deps, ev())).body as EventResponse;
     expect(second).toMatchObject({ nudged: false, reason: "rule_cooldown", offer: null });
@@ -107,6 +108,7 @@ describe("handleEvent", () => {
   it("stops at the rule daily limit", async () => {
     const members = ["m1", "m2", "m3"].map((id) => member(id));
     const { deps } = setup({ members, visits: members.flatMap((m) => lapsed(m.id)) });
+    deps.env = { NUDGE_MODE: "live" };
     const reasons: string[] = [];
     for (const id of ["m1", "m2", "m3"]) reasons.push(((await handleEvent(deps, ev({ member_id: id }))).body as EventResponse).reason);
     expect(reasons).toEqual(["nudged", "nudged", "daily_limit_reached"]);
