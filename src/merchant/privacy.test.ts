@@ -5,7 +5,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { fakeMembers, fakeVisits } from "../../lib/fakes";
+import { runAgent } from "./agent";
 import { fakeMerchantData } from "./data";
+import { fakeInventory, ticketsBefore } from "./live-data";
 import { draftFromSuggestion, draftToRequest } from "./rule-draft";
 
 const PERSONAL_KEYS = [
@@ -38,6 +40,15 @@ function keysDeep(value: unknown, path = "$"): string[] {
 describe("merchant privacy", () => {
   it("merchant data has no personal fields", () => {
     const bad = keysDeep(fakeMerchantData).filter((p) => PERSONAL_KEYS.includes(p.split(".").pop()!));
+    expect(bad).toEqual([]);
+  });
+
+  it("live data and agent alerts have no personal fields", () => {
+    const live: unknown[] = [fakeInventory, ticketsBefore(fakeMerchantData.traffic, 20, 50)];
+    for (let now = 11; now < 23; now++) {
+      live.push(runAgent({ merchantId: fakeMerchantData.merchant.id, traffic: fakeMerchantData.traffic, now, inventory: fakeInventory, rules: [] }));
+    }
+    const bad = keysDeep(live).filter((p) => PERSONAL_KEYS.includes(p.split(".").pop()!));
     expect(bad).toEqual([]);
   });
 

@@ -49,7 +49,7 @@ export function TodayScreen({ traffic, rules, onSeeSuggestions }: TodayScreenPro
           })}
         </ol>
         <p className="m-legend">
-          <span className="m-legend__swatch m-legend__swatch--slow" aria-hidden="true" /> Slow hour: under half of
+          <span className="m-legend__swatch m-legend__swatch--slow" aria-hidden="true" /> Slow hour: under 60% of
           your busiest hour
         </p>
       </Card>

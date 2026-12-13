@@ -13,6 +13,8 @@ export interface MerchantData {
   results: ResultRow[];
   /** True: every number here is simulated. */
   simulated: boolean;
+  /** Where the usual visits by hour come from. Absent: demo numbers. */
+  traffic_source?: { label: string; detail: string };
 }
 
 const merchantPlace = fakePlaces.find((p) => p.id === fakeSuggestionsResponse.merchant_id) ?? fakePlaces[0];

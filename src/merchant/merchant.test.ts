@@ -8,8 +8,8 @@ import { longestSlowWindow, slowHours } from "./traffic";
 const t = (pairs: [number, number][]) => pairs.map(([hour, expected_visits]) => ({ hour, expected_visits }));
 
 describe("slow hours", () => {
-  it("marks hours under half of the peak", () => {
-    expect([...slowHours(t([[11, 10], [12, 40], [13, 19], [14, 20]]))]).toEqual([11, 13]);
+  it("marks hours under 60% of the peak", () => {
+    expect([...slowHours(t([[11, 10], [12, 40], [13, 23], [14, 24]]))]).toEqual([11, 13]);
   });
 
   it("finds the longest slow run", () => {
