@@ -83,6 +83,16 @@ export const DECIDE_FUNCTION = {
   },
 } as const;
 
+/** A short, readable reason for the owner's log. Never echoes a key. */
+export function shortError(err: unknown): string {
+  const msg = err instanceof Error ? `${err.name} ${err.message}` : String(err);
+  if (/\b429\b|quota|RESOURCE_EXHAUSTED/i.test(msg)) return "Gemini rate limit reached";
+  if (/\b503\b|UNAVAILABLE|high demand|overloaded/i.test(msg)) return "Gemini is busy";
+  if (/abort|timeout/i.test(msg)) return "Gemini gave no answer in time";
+  if (/\b(401|403)\b|API key|PERMISSION_DENIED/i.test(msg)) return "Gemini key was refused";
+  return msg.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]").replace(/\s+/g, " ").slice(0, 80);
+}
+
 export type AskResult = { ok: true; move: Record<string, unknown>; model: string } | { ok: false; error: string };
 
 /** Checks the request body shape and size before it reaches the model. */
@@ -155,8 +165,6 @@ export async function askGemini(
     if (!call?.args) return { ok: false, error: "no decide call in the answer" };
     return { ok: true, move: call.args, model };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    // Never echo a key. The SDK does not put it in messages, but be safe.
-    return { ok: false, error: msg.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]").slice(0, 200) };
+    return { ok: false, error: shortError(err) };
   }
 }

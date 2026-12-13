@@ -164,7 +164,7 @@ describe("situation and Gemini call", () => {
       throw new Error("429 quota for key AIzaTESTKEYTESTKEYTESTKEY12345");
     }));
     expect(boom.ok).toBe(false);
-    if (!boom.ok) expect(boom.error).not.toContain("AIza");
+    if (!boom.ok) expect(boom.error).toBe("Gemini rate limit reached");
     const none = await askGemini(situationFor(ctx14), env, fake(async () => ({ functionCalls: [] })));
     expect(none).toEqual({ ok: false, error: "no decide call in the answer" });
     expect((await askGemini(situationFor(ctx14), { FAKE_AI: "true", GEMINI_API_KEY: "x" })).ok).toBe(false);
@@ -191,5 +191,15 @@ describe("budget stop", () => {
     expect(day.log.filter((l) => l.kind === "start" && l.hour > stopAt!)).toEqual([]);
     const ai = runAutopilot({ ...base, limits, now: 22, aiMoves: { [stopAt! + 1]: good({ audience: ["near_milestone"] }) } });
     expect(ai.log.filter((l) => l.kind === "start" && l.hour > stopAt!)).toEqual([]);
+  });
+});
+
+describe("short errors", () => {
+  it("turns Google errors into short words and never shows a key", async () => {
+    const { shortError } = await import("../../lib/merchant/agent-ai");
+    expect(shortError(new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'))).toBe("Gemini is busy");
+    expect(shortError(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }))).toBe("Gemini gave no answer in time");
+    expect(shortError(new Error("API key not valid"))).toBe("Gemini key was refused");
+    expect(shortError(new Error("weird AIzaTESTKEYTESTKEYTESTKEY12345 thing"))).not.toContain("AIza");
   });
 });

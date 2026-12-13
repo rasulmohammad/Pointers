@@ -81,6 +81,8 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
   const [server, setServer] = useState<{ ai: boolean; model: string } | null | undefined>(undefined);
   const [liveMoves, setLiveMoves] = useState<Moves>({});
   const [asking, setAsking] = useState<number | null>(null);
+  // Google refused the key: the live agent cannot work today, so use the recording (or the rules).
+  const [keyRefused, setKeyRefused] = useState(false);
   const playToken = useRef(0);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
 
   const recording = agentRecording && agentRecording.restaurant === merchantName ? agentRecording : null;
   const mode: AgentMode =
-    decider === "rules" ? "rules" : server === undefined ? "checking" : server?.ai ? "live" : recording ? "recorded" : "off";
+    decider === "rules" ? "rules" : server === undefined ? "checking" : server?.ai && !keyRefused ? "live" : recording ? "recorded" : "off";
   const recordedMoves = useMemo<Moves>(() => {
     const out: Moves = {};
     for (const [h, m] of Object.entries(recording?.moves ?? {})) out[Number(h)] = { ...m, by: "recorded-ai" };
@@ -136,16 +138,22 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
     setPlaying(true);
     const moves: Moves = {};
     setLiveMoves(moves);
+    let live = mode === "live";
     for (let h = playFrom; h <= playTo; h++) {
       const started = Date.now();
-      if (mode === "live") {
+      if (live) {
         const ctx = hourContext({ merchantName, traffic, inventory: fakeInventory, limits, now: h, aiMoves: moves });
         // After a budget stop no reward can start, so there is nothing to ask.
         if (ctx && !ctx.budgetDone) {
           setAsking(h);
           const answer = await askAgent(situationFor(ctx));
           if (token !== playToken.current) return;
-          moves[h] = "move" in answer ? { ...answer.move, by: "ai" } : { action: "wait", by: "ai", error: answer.error.slice(0, 120) };
+          if ("error" in answer && answer.error === "Gemini key was refused") {
+            // No point asking again. The screen switches to the recording, or the rules.
+            live = false;
+            setKeyRefused(true);
+          }
+          moves[h] = "move" in answer ? { ...answer.move, by: "ai" } : { action: "wait", by: "ai", error: answer.error.slice(0, 80) };
           setLiveMoves({ ...moves });
           setAsking(null);
         }
@@ -271,10 +279,18 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
         on={autopilot}
         onToggle={setAutopilot}
         limits={limits}
-        onLimits={setLimits}
+        onLimits={(l: AutopilotLimits) => {
+          // New limits make earlier AI answers stale, so a running Play stops.
+          stopPlay();
+          setLimits(l);
+        }}
         day={day}
         undone={undoHour !== null}
-        onUndo={() => setUndoHour(now)}
+        onUndo={() => {
+          // The owner said stop: Play ends too, so Gemini is not asked again today.
+          stopPlay();
+          setUndoHour(now);
+        }}
         playing={playing}
         onPlay={() => void play()}
         mode={mode}
@@ -285,6 +301,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
         }}
         model={server?.model ?? ""}
         recordedAt={recording?.recorded_at ?? null}
+        keyRefused={keyRefused}
         asking={asking}
         hours={traffic.map((t) => t.hour)}
       />

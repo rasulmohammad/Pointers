@@ -31,6 +31,8 @@ export interface AutopilotPanelProps {
   recordedAt: string | null;
   /** The hour the agent is asking Gemini about, or null. */
   asking: number | null;
+  /** Google refused the Gemini key during this session. */
+  keyRefused?: boolean;
 }
 
 const BY: Record<DecidedBy, { label: string; tone: "info" | "warning" | "neutral" }> = {
@@ -43,7 +45,10 @@ const BY: Record<DecidedBy, { label: string; tone: "info" | "warning" | "neutral
 const whenText = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
-function modeText(mode: AgentMode, model: string, recordedAt: string | null): string {
+function modeText(mode: AgentMode, model: string, recordedAt: string | null, keyRefused: boolean): string {
+  if (keyRefused && mode === "recorded")
+    return `Google refused the Gemini key, so this is a recorded Gemini run from ${recordedAt ? whenText(recordedAt) : "earlier"}. Check GEMINI_API_KEY. Your limits still check every move.`;
+  if (keyRefused && mode === "off") return "Google refused the Gemini key, so fixed rules decide. Check GEMINI_API_KEY.";
   switch (mode) {
     case "live":
       return `Gemini${model ? ` (${model})` : ""} decides each hour. Your limits check every move before it runs.`;
@@ -99,6 +104,7 @@ export function AutopilotPanel({
   model,
   recordedAt,
   asking,
+  keyRefused = false,
 }: AutopilotPanelProps) {
   const set = <K extends keyof AutopilotLimits>(k: K, v: AutopilotLimits[K]) => onLimits({ ...limits, [k]: v });
   const memberTexts = day?.messages.filter((m) => m.audience === "members") ?? [];
@@ -126,7 +132,7 @@ export function AutopilotPanel({
             </button>
           ))}
         </div>
-        <p className="m-muted m-decider__text">{modeText(mode, model, recordedAt)}</p>
+        <p className="m-muted m-decider__text">{modeText(mode, model, recordedAt, keyRefused)}</p>
       </div>
 
       <div className="m-limits" aria-label="Autopilot limits">
