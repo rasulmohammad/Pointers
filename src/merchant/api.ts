@@ -75,28 +75,36 @@ export function blastNotice(r: BlastReply): string {
 }
 
 /**
- * Returns a function to call each time the autopilot boost changes.
- * It sends one text blast when a boost starts after a time with no boost, as in "Play the afternoon".
- * A boost that already runs when the page loads sends nothing: on load the autopilot replays the day
- * up to a slow hour at once. A raise (a new rule with no gap) sends nothing. Each new Play sends again.
+ * Returns a function to call each time the autopilot boost changes, and `setPlaying` for Play.
+ * It sends one text blast when a boost starts while "Play the afternoon" runs, after an hour with no boost.
+ * Outside Play it sends nothing: not on page load, a tab change, the hour slider or the Autopilot switch.
+ * A raise (a new rule with no gap) sends nothing. Each new Play can send again.
  * It returns null when it sends nothing. Otherwise it returns the notice and, on success, the merchant ID.
  */
 export function makeBoostBlaster() {
-  // True after the blaster saw "no boost". Only then can a boost start send a blast.
+  let playing = false;
+  // True while Play runs and the last report was "no boost". Only then can a boost start send a blast.
   let armed = false;
-  return (merchantName: string, rule: RulesRequest | null): Promise<{ notice: string; merchantId?: string }> | null => {
+  // The last report: true while a boost runs.
+  let boosting = false;
+  const blast = (merchantName: string, rule: RulesRequest | null): Promise<{ notice: string; merchantId?: string }> | null => {
+    boosting = rule !== null;
     if (!rule) {
-      armed = true;
+      armed = playing;
       return null;
     }
-    if (!armed) return null;
+    if (!playing || !armed) return null;
     armed = false;
     const { offer_type, offer_value, offer_cost_cents, hours } = rule;
     return postBlast({ merchant_name: merchantName, offer_type, offer_value, offer_cost_cents, hours: { open: hours.open, close: hours.close } }).then(
       (r) => ({ notice: blastNotice(r), merchantId: r.merchant.id }),
-      (err: unknown) => {
-        return { notice: `Text blast not sent: ${err instanceof Error ? err.message.replace(/\.$/, "") : "unknown error"}.` };
-      },
+      (err: unknown) => ({ notice: `Text blast not sent: ${err instanceof Error ? err.message.replace(/\.$/, "") : "unknown error"}.` }),
     );
   };
+  /** Play started (true) or ended (false). At the start, a boost that already runs does not count as a new start. */
+  blast.setPlaying = (on: boolean) => {
+    playing = on;
+    armed = on && !boosting;
+  };
+  return blast;
 }

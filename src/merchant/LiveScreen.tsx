@@ -37,6 +37,8 @@ export interface LiveScreenProps {
   merchantName?: string;
   /** The boost the autopilot runs now, as a rule for the Today list. Null when none runs. */
   onAutopilotRule?: (rule: RulesRequest | null) => void;
+  /** "Play the afternoon" started (true) or ended (false). The console sends its text blast only during Play. */
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 /** While the autopilot is on, it starts these boosts itself, so the manual ideas for them are hidden. */
@@ -61,7 +63,7 @@ const minuteLabel = (m: number) =>
 const TONE_BADGE = { action: "info", warning: "warning", info: "neutral" } as const;
 const TONE_LABEL = { action: "Agent idea", warning: "Heads up", info: "Note" } as const;
 
-export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPause, startChecking = false, merchantName = "Your restaurant", onAutopilotRule }: LiveScreenProps) {
+export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPause, startChecking = false, merchantName = "Your restaurant", onAutopilotRule, onPlayingChange }: LiveScreenProps) {
   const open = Math.min(...traffic.map((t) => t.hour));
   const close = Math.max(...traffic.map((t) => t.hour)) + 1;
   const fitted = useMemo(() => limitsForTraffic(traffic), [traffic]);
@@ -123,6 +125,12 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
     onAutopilotRule?.(day?.active ? boostRule(merchantId, day.active, limits) : null);
     // activeKey covers the boost and its hours, so the rule is sent only when it changes.
   }, [activeKey, merchantId, onAutopilotRule]);
+
+  // Tell the console when Play starts and ends. Leaving the screen ends Play.
+  useEffect(() => {
+    onPlayingChange?.(playing);
+  }, [playing, onPlayingChange]);
+  useEffect(() => () => onPlayingChange?.(false), [onPlayingChange]);
 
   // Play the afternoon: one hour at a time. With the live AI agent, each hour waits for Gemini's move.
   const stopPlay = useCallback(() => {
