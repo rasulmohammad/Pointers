@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
 import { estimateBiltPoints } from "../ui/points";
+import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
 import { DemoControls } from "./DemoControls";
 import { setManualPosition } from "./location";
@@ -26,11 +27,22 @@ interface NearbyScreenProps {
 }
 
 const scrollToRow = (id: string) =>
-  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Counts picks, so the map centers again when the same place is picked twice.
+  const [focusSeq, setFocusSeq] = useState(0);
+  // The list sheet over the full-screen map.
+  const [sheetStop, setSheetStop] = useState<SheetStop>("half");
+  /** Pick a place from the list, a pin or the pop-up: outline the row and center the map on it. */
+  const select = (id: string) => {
+    setSelectedId(id);
+    setFocusSeq((n) => n + 1);
+    // Half: the row and the map both show.
+    setSheetStop("half");
+  };
   const [manualSpot, setManualSpot] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMiss, setSearchMiss] = useState<string | null>(null);
@@ -59,6 +71,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
     () =>
       rows.map((r, i) => ({
         id: r.place.id,
+        name: r.place.name,
         lat: r.place.lat,
         lng: r.place.lng,
         top: i === 0 && r.open !== false,
@@ -107,113 +120,131 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
   const showMe = () => {
     if (!nudge) return;
     const id = nudge.place.place.id;
-    setSelectedId(id);
+    select(id);
     close();
     scrollToRow(id);
   };
 
   return (
-    <main className="member">
-      <div className="member__map">
-        <MapView position={position} places={pins} />
+    <main className="member member--map-sheet">
+      <div className="member__map member__map--full">
+        <MapView
+          position={position}
+          places={pins}
+          height={null}
+          bottomInset={sheetInset(sheetStop)}
+          focusId={selectedId}
+          focusSeq={focusSeq}
+          onSelectPlace={(id) => {
+            select(id);
+            scrollToRow(id);
+          }}
+        />
       </div>
 
-      <section className="member__body">
-        {status === "asking" && (
-          <Button block disabled>
-            Finding you…
-          </Button>
-        )}
+      <BottomSheet
+        stop={sheetStop}
+        onStopChange={setSheetStop}
+        label="Places near you"
+        header={hasPosition && rows.length > 0 ? `${rows.length} places near you` : "Places near you"}
+      >
+        <div className="member__body member__body--sheet">
+          {status === "asking" && (
+            <Button block disabled>
+              Finding you…
+            </Button>
+          )}
 
-        {showSearch && (
-          <>
-            <LocationFallback
-              reason={locationProblem ?? "denied"}
-              suggestions={QUICK_PICKS}
-              onSearch={onSearch}
-              onRetry={locationProblem === "unavailable" ? startLive : undefined}
+          {showSearch && (
+            <>
+              <LocationFallback
+                reason={locationProblem ?? "denied"}
+                suggestions={QUICK_PICKS}
+                onSearch={onSearch}
+                onRetry={locationProblem === "unavailable" ? startLive : undefined}
+              />
+              {searchMiss && (
+                <p className="member__message" role="status">
+                  We do not know “{searchMiss}” yet. Try a street or a place in Chelsea or the West Village.
+                </p>
+              )}
+            </>
+          )}
+
+          {showStart && (
+            <>
+              <Button
+                block
+                variant={manualSpot || locationProblem ? "secondary" : "primary"}
+                onClick={startLive}
+              >
+                {manualSpot || locationProblem ? "Use my location instead" : "Show rewards near me"}
+              </Button>
+              {status === "idle" && !manualSpot && !locationProblem && (
+                <p className="member__message">Your route never leaves your phone.</p>
+              )}
+            </>
+          )}
+
+          {manualSpot && !searchOpen && (
+            <div className="member__spot">
+              <p className="member__message">Showing rewards near {manualSpot}.</p>
+              <Button variant="ghost" onClick={() => setSearchOpen(true)}>
+                Change place
+              </Button>
+            </div>
+          )}
+
+          {error?.kind === "timeout" && status === "live" && (
+            <p role="status" className="member__message">
+              {error.message}
+            </p>
+          )}
+
+          {position && position.source !== "manual" && (
+            <p className="member__status" aria-live="polite">
+              Accuracy about {Math.round(position.accuracy)} m · {updates} updates
+            </p>
+          )}
+
+          {choices.length > 0 && (
+            <WhichPlace
+              options={choices}
+              onPick={(id) => {
+                setSelectedId(id);
+                setWhichPlaceOff(true);
+                scrollToRow(id);
+              }}
+              onNeither={() => setWhichPlaceOff(true)}
             />
-            {searchMiss && (
-              <p className="member__message" role="status">
-                We do not know “{searchMiss}” yet. Try a street or a place in Chelsea or the West Village.
-              </p>
-            )}
-          </>
-        )}
+          )}
 
-        {showStart && (
-          <>
-            <Button
-              block
-              variant={manualSpot || locationProblem ? "secondary" : "primary"}
-              onClick={startLive}
-            >
-              {manualSpot || locationProblem ? "Use my location instead" : "Show rewards near me"}
-            </Button>
-            {status === "idle" && !manualSpot && !locationProblem && (
-              <p className="member__message">Your route never leaves your phone.</p>
-            )}
-          </>
-        )}
+          {places.status === "error" ? (
+            <LoadError message={places.message} onRetry={places.retry} />
+          ) : places.status === "loading" || waitingForFirstFix ? (
+            <PlaceListSkeleton rows={3} />
+          ) : !hasPosition ? null : rows.length === 0 ? (
+            <NothingNearby onShowClosed={hasClosed && !showClosed ? () => setShowClosed(true) : undefined} />
+          ) : (
+            <PlaceList rows={rows} selectedId={selectedId} onSelect={select} />
+          )}
 
-        {manualSpot && !searchOpen && (
-          <div className="member__spot">
-            <p className="member__message">Showing rewards near {manualSpot}.</p>
-            <Button variant="ghost" onClick={() => setSearchOpen(true)}>
-              Change place
-            </Button>
-          </div>
-        )}
+          {hasPosition && (
+            <Toggle
+              label="Show closed places"
+              description="Closed places show greyed out at the end of the list."
+              checked={showClosed}
+              onChange={setShowClosed}
+            />
+          )}
 
-        {error?.kind === "timeout" && status === "live" && (
-          <p role="status" className="member__message">
-            {error.message}
-          </p>
-        )}
+          <Button variant="ghost" block onClick={onChangeCards}>
+            Change linked cards
+          </Button>
 
-        {position && position.source !== "manual" && (
-          <p className="member__status" aria-live="polite">
-            Accuracy about {Math.round(position.accuracy)} m · {updates} updates
-          </p>
-        )}
-
-        {choices.length > 0 && (
-          <WhichPlace
-            options={choices}
-            onPick={(id) => {
-              setSelectedId(id);
-              setWhichPlaceOff(true);
-              scrollToRow(id);
-            }}
-            onNeither={() => setWhichPlaceOff(true)}
-          />
-        )}
-
-        {places.status === "error" ? (
-          <LoadError message={places.message} onRetry={places.retry} />
-        ) : places.status === "loading" || waitingForFirstFix ? (
-          <PlaceListSkeleton rows={3} />
-        ) : !hasPosition ? null : rows.length === 0 ? (
-          <NothingNearby onShowClosed={hasClosed && !showClosed ? () => setShowClosed(true) : undefined} />
-        ) : (
-          <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
-        )}
-
-        {hasPosition && (
-          <Toggle
-            label="Show closed places"
-            description="Closed places show greyed out at the end of the list."
-            checked={showClosed}
-            onChange={setShowClosed}
-          />
-        )}
-
-        <Button variant="ghost" block onClick={onChangeCards}>
-          Change linked cards
-        </Button>
-
-        <DemoControls onStopLive={location.stop} />
-      </section>
+          <DemoControls onStopLive={location.stop} />
+        </div>
+      </BottomSheet>
 
       <NudgePopup
         open={nudge !== null}

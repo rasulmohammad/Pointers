@@ -18,6 +18,19 @@
   border-bottom: 1px solid var(--color-divider);
 }
 
+/* A row scrolled into view (pin tap, "Show me") stops just below the sticky map, not under it. */
+.member__map--tall:not(.destination__map) ~ .member__body .member-list__row {
+  scroll-margin-top: calc(min(52svh, 460px) + var(--space-4));
+}
+
+/* Nearby: the map takes about half the screen, so the walk is easy to follow.
+ * vh first for old Safari, then svh (does not jump when the browser bar hides). */
+.member__map--tall .leaflet-container {
+  height: 52vh;
+  height: min(52svh, 460px);
+  min-height: 280px;
+}
+
 .member__body {
   display: flex;
   flex-direction: column;
@@ -117,4 +130,74 @@
 
 .member__map .leaflet-control-attribution a {
   color: var(--color-text-muted);
+}
+
+/* Pin tap areas are invisible, but show a pointer on desktop. */
+.member-map__tap {
+  cursor: pointer;
+}
+
+/* Return button (icon only): shows after a drag or a picked place. Same look as the Settings button. */
+.member-map__back {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-6); /* above the attribution line */
+  z-index: 1000; /* above the Leaflet panes */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.member-map__back:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Full-screen map with the list in a bottom sheet (nearby screen) ---------- */
+
+.member--map-sheet {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.member__map--full {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  border-bottom: 0;
+}
+
+.member__map--full .leaflet-container {
+  height: 100%;
+}
+
+/* Map credits and the return button ride above the sheet. --sheet-offset comes from BottomSheet. */
+.member__map--full .leaflet-bottom {
+  bottom: var(--sheet-offset, 0px);
+}
+
+.member__map--full .member-map__back {
+  bottom: calc(var(--sheet-offset, 0px) + var(--space-6));
+}
+
+.member__body--sheet {
+  padding: 0;
+}
+
+/* A row scrolled into view inside the sheet stops just under the sheet header. */
+.member__body--sheet .member-list__row {
+  scroll-margin-top: var(--space-2);
 }

@@ -10,6 +10,9 @@ import {
   placeValueCents,
   rankPlaces,
   rankScore,
+  tasteMatch,
+  typicalSpendCents,
+  type MemberProfile,
 } from "./ranking";
 
 const ALWAYS_OPEN = {
@@ -54,14 +57,14 @@ const cards: Card[] = fakeCards;
 
 describe("value", () => {
   it("matches the formula by hand", () => {
-    // American: s_hat = $30. Bilt 3x + card 4x = 7 points per dollar. 30 * 7 * 1.5 = 315 cents. Plus perk 600.
+    // American: s_hat = $30. Bilt 3x + card 4x = 7 points per dollar. 30 * 7 * 2 = 420 cents. Plus perk 600.
     const value = placeValueCents(place("a", 40.74, -74.0), 4);
     expect(value).toBeCloseTo(30 * 7 * V_POINT_CENTS + 600);
-    expect(value).toBeCloseTo(915);
+    expect(value).toBeCloseTo(1020);
   });
 
   it("adds an offer", () => {
-    expect(placeValueCents(place("a", 40.74, -74.0), 4, 250)).toBeCloseTo(1165);
+    expect(placeValueCents(place("a", 40.74, -74.0), 4, 250)).toBeCloseTo(1270);
   });
 
   it("gives no Bilt points or perk to a place that is not a partner", () => {
@@ -159,5 +162,61 @@ describe("isOpenNow (New York time)", () => {
 
   it("is null when hours are unknown", () => {
     expect(isOpenNow(null, now)).toBeNull();
+  });
+});
+
+describe("optional taste profile", () => {
+  const ctx = { here, heading: null, cards, linkedCardIds: ["c1"], now };
+  const italian: MemberProfile = { source: "simulated", cuisineAffinity: { Italian: 1 } };
+
+  it("gives the same ranking as before when there is no profile", () => {
+    const before = rankPlaces(fakePlacesResponse.places, ctx);
+    expect(rankPlaces(fakePlacesResponse.places, { ...ctx, profile: undefined })).toEqual(before);
+    expect(rankPlaces(fakePlacesResponse.places, { ...ctx, profile: null })).toEqual(before);
+  });
+
+  it("gives the same scores and values with an empty profile", () => {
+    const empty: MemberProfile = { source: "simulated", cuisineAffinity: {} };
+    const before = rankPlaces(fakePlacesResponse.places, ctx);
+    const after = rankPlaces(fakePlacesResponse.places, { ...ctx, profile: empty });
+    expect(after.map((r) => [r.place.id, r.score, r.valueCents])).toEqual(
+      before.map((r) => [r.place.id, r.score, r.valueCents]),
+    );
+    expect(after.every((r) => r.taste === 0)).toBe(true);
+  });
+
+  it("ranks a liked cuisine above a place of the same value", () => {
+    const a = place("a-american", 40.7405, -74.0);
+    const b = place("b-italian", 40.7405, -74.0, { cuisine: "Italian" });
+    // Same value: give the American place the Italian typical spend.
+    const profile: MemberProfile = { ...italian, spendCentsByCuisine: { American: 3500 } };
+    const ranked = rankPlaces([a, b], { ...ctx, profile });
+    expect(ranked[0].place.id).toBe("b-italian");
+    expect(ranked[0].valueCents).toBeCloseTo(ranked[1].valueCents);
+    expect(ranked[0].score / ranked[1].score).toBeCloseTo(1.5, 5);
+  });
+
+  it("does not change the dollar value with taste", () => {
+    const b = place("b", 40.7405, -74.0, { cuisine: "Italian" });
+    expect(placeValueCents(b, 4, 0, italian)).toBeCloseTo(placeValueCents(b, 4));
+  });
+
+  it("uses the member's own spend for a cuisine when the profile has it", () => {
+    const profile: MemberProfile = { source: "bilt-mcp", cuisineAffinity: {}, spendCentsByCuisine: { Italian: 6000 } };
+    expect(typicalSpendCents("Italian", profile)).toBe(6000);
+    expect(typicalSpendCents("Italian")).toBe(3500);
+    expect(typicalSpendCents("Pizza", profile)).toBe(1500);
+  });
+
+  it("keeps taste between 0 and 1", () => {
+    const odd: MemberProfile = { source: "simulated", cuisineAffinity: { Italian: 3, Pizza: -1 } };
+    expect(tasteMatch("Italian", odd)).toBe(1);
+    expect(tasteMatch("Pizza", odd)).toBe(0);
+    expect(tasteMatch(null, odd)).toBe(0);
+    expect(tasteMatch("Italian")).toBe(0);
+  });
+
+  it("gives a closed place rank 0 even with a full taste match", () => {
+    expect(rankScore(1000, 0, false, true, 1)).toBe(0);
   });
 });

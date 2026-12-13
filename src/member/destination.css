@@ -97,3 +97,13 @@
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* The full-screen map stays fixed behind the sheet (the rule above would make it relative). */
+.destination__map.member__map--full {
+  position: fixed;
+}
+
+/* With the full-screen map, the veil stops at the top of the sheet, so the pill is in the visible middle. */
+.member__map--full .destination__veil {
+  bottom: var(--sheet-offset, 0px);
+}

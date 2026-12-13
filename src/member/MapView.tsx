@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, useMap } from "react-leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Circle, CircleMarker, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
 import type { GeoPoint } from "./location";
@@ -23,8 +23,16 @@ const meIcon = L.divIcon({
   iconAnchor: [LOCATION_MARK_SIZE / 2, LOCATION_MARK_SIZE / 2],
 });
 
+/** Pin size in px: the best place right now is larger. */
+const pinRadius = (p: { top: boolean }) => (p.top ? 11 : 7);
+
+/** Tap area around each pin: 22 px radius, a 44 px circle (a fingertip). */
+const TAP_RADIUS = 22;
+
 export interface MapPlace {
   id: string;
+  /** Shown in a small label when the pointer is over the pin. */
+  name: string;
   lat: number;
   lng: number;
   /** The best place right now gets a larger pin. */
@@ -35,32 +43,150 @@ export interface MapPlace {
 interface MapViewProps {
   position: GeoPoint | null;
   places?: readonly MapPlace[];
-  height?: number;
+  /** Height in px. Null: no fixed height, so CSS sets it (see `.member__map--tall`). */
+  height?: number | null;
   onSelectPlace?: (id: string) => void;
+  /** The picked place. When `focusSeq` changes, the map moves to center it and stops following the member. */
+  focusId?: string | null;
+  focusSeq?: number;
+  /** Px at the bottom of the map that a sheet covers. Centering then uses the visible part above it. */
+  bottomInset?: number;
 }
 
-/** Moves the map to follow the dot, and stops following when the member drags the map. */
-function FollowDot({ position }: { position: GeoPoint | null }) {
+/** Pans so that `ll` sits in the middle of the part of the map that the bottom sheet does not cover. */
+function panVisible(map: L.Map, ll: L.LatLngExpression, bottomInset: number) {
+  if (!bottomInset) {
+    map.panTo(ll, { animate: true });
+    return;
+  }
+  const z = map.getZoom();
+  const target = map.project(ll, z).add([0, bottomInset / 2]);
+  map.panTo(map.unproject(target, z), { animate: true });
+}
+
+/** Map event fired when the member picks a place (pin, list or pop-up). */
+const PLACE_FOCUS = "placefocus";
+
+/** Moves the map to center the picked place each time `seq` changes. */
+function FocusPlace({
+  places,
+  id,
+  seq,
+  inset,
+}: {
+  places: readonly MapPlace[];
+  id: string | null;
+  seq: number;
+  inset: number;
+}) {
   const map = useMap();
-  const following = useRef(true);
+  const placesRef = useRef(places);
+  placesRef.current = places;
+  const insetRef = useRef(inset);
+  insetRef.current = inset;
+  useEffect(() => {
+    if (!seq || !id) return;
+    const p = placesRef.current.find((x) => x.id === id);
+    if (!p) return;
+    map.fire(PLACE_FOCUS);
+    panVisible(map, [p.lat, p.lng], insetRef.current);
+  }, [map, id, seq]);
+  return null;
+}
+
+/**
+ * Tap areas: an invisible circle around each pin, about a fingertip wide,
+ * so a tap on a phone hits the pin as easily as a mouse click.
+ * A tap picks the place. The screen then outlines its row, and FocusPlace centers the map on it.
+ * The top place is last, so it wins where two areas overlap.
+ */
+function PinTapAreas({
+  places,
+  fill,
+  onSelectPlace,
+}: {
+  places: readonly MapPlace[];
+  fill: string;
+  onSelectPlace?: (id: string) => void;
+}) {
+  const select = (p: MapPlace) => {
+    // The screen picks the place. FocusPlace then centers the map on it.
+    onSelectPlace?.(p.id);
+  };
+  return (
+    <>
+      {[...places]
+        .sort((a, b) => Number(a.top) - Number(b.top))
+        .map((p) => (
+          <CircleMarker
+            key={`${p.id}-tap`}
+            center={[p.lat, p.lng]}
+            radius={TAP_RADIUS}
+            pathOptions={{ stroke: false, fillColor: fill, fillOpacity: 0, className: "member-map__tap" }}
+            eventHandlers={{ click: () => select(p) }}
+          >
+            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css. */}
+            <Tooltip direction="top" offset={[0, -pinRadius(p) - 4]} opacity={1} className="ui-map-tip">
+              {p.name}
+            </Tooltip>
+          </CircleMarker>
+        ))}
+    </>
+  );
+}
+
+/**
+ * Moves the map to follow the dot. A drag or a picked place stops it.
+ * Then a round return button shows: it moves the map to the dot and starts following again.
+ */
+function FollowDot({ position, inset }: { position: GeoPoint | null; inset: number }) {
+  const map = useMap();
+  const [following, setFollowing] = useState(true);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onDrag = () => {
-      following.current = false;
-    };
-    map.on("dragstart", onDrag);
+    const stop = () => setFollowing(false);
+    // A drag or a picked place means the member looks elsewhere: stop moving the map to the dot.
+    map.on("dragstart", stop);
+    map.on(PLACE_FOCUS, stop);
     return () => {
-      map.off("dragstart", onDrag);
+      map.off("dragstart", stop);
+      map.off(PLACE_FOCUS, stop);
     };
   }, [map]);
 
   useEffect(() => {
-    if (position && following.current) {
-      map.panTo([position.lat, position.lng], { animate: true });
+    if (position && following) {
+      panVisible(map, [position.lat, position.lng], inset);
     }
-  }, [map, position]);
+  }, [map, position, following, inset]);
 
-  return null;
+  // A tap on the button must not also tap or drag the map under it.
+  useEffect(() => {
+    if (button.current) {
+      L.DomEvent.disableClickPropagation(button.current);
+      L.DomEvent.disableScrollPropagation(button.current);
+    }
+  }, [following, position === null]);
+
+  if (following || !position) return null;
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className="member-map__back"
+      aria-label="Back to my location"
+      title="Back to my location"
+      onClick={() => setFollowing(true)}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
 }
 
 /**
@@ -86,32 +212,42 @@ function useMapColors() {
   );
 }
 
-export function MapView({ position, places = [], height = 280, onSelectPlace }: MapViewProps) {
+export function MapView({
+  position,
+  places = [],
+  height = 280,
+  onSelectPlace,
+  focusId = null,
+  focusSeq = 0,
+  bottomInset = 0,
+}: MapViewProps) {
   const c = useMapColors();
   return (
     <MapContainer
       center={position ? [position.lat, position.lng] : START_CENTER}
       zoom={START_ZOOM}
-      style={{ height, width: "100%" }}
+      style={height === null ? { width: "100%" } : { height, width: "100%" }}
       zoomControl={false}
     >
       {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
       <VectorBaseMap />
+      {/* Visible pins. They take no taps: the tap areas below do. */}
       {places.map((p) => (
         <CircleMarker
           key={p.id}
           center={[p.lat, p.lng]}
-          radius={p.top ? 11 : 7}
+          radius={pinRadius(p)}
           pathOptions={{
             color: p.top ? c.text : c.bg,
             fillColor: p.closed ? c.closed : c.accent,
             weight: 2,
             opacity: 1,
             fillOpacity: 1,
+            interactive: false,
           }}
-          eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
         />
       ))}
+      <PinTapAreas places={places} fill={c.bg} onSelectPlace={onSelectPlace} />
       {position && (
         <>
           <Circle
@@ -128,7 +264,8 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
           />
         </>
       )}
-      <FollowDot position={position} />
+      <FollowDot position={position} inset={bottomInset} />
+      <FocusPlace places={places} id={focusId} seq={focusSeq} inset={bottomInset} />
     </MapContainer>
   );
 }

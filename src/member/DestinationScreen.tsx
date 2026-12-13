@@ -3,8 +3,9 @@ import { Button, PlaceListSkeleton } from "../ui/components";
 import { LoadError, NothingNearby } from "../ui/states";
 import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
-import { PlaceList } from "./PlaceList";
+import { PlaceList, rowDomId } from "./PlaceList";
 import { visibleRows } from "./nearby";
+import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { QUICK_PICKS, findSpot } from "./spots";
 import { useNearby } from "./useNearby";
 import type { usePlaces } from "./usePlaces";
@@ -12,6 +13,9 @@ import "./member.css";
 import "./destination.css";
 
 const EMPTY: never[] = [];
+
+const scrollToRow = (id: string) =>
+  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export const DESTINATION_LABEL = "Type in your destination so we can find places for rewards in the area";
 
@@ -30,6 +34,17 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
   const [query, setQuery] = useState("");
   const [miss, setMiss] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Counts picks, so the map centers again when the same place is picked twice.
+  const [focusSeq, setFocusSeq] = useState(0);
+  /** Pick a place from the list, a pin or the pop-up: outline the row and center the map on it. */
+  // The sheet over the full-screen map: the search first, then the list.
+  const [sheetStop, setSheetStop] = useState<SheetStop>("half");
+  const select = (id: string) => {
+    setSelectedId(id);
+    setFocusSeq((n) => n + 1);
+    // Half: the row and the map both show.
+    setSheetStop("half");
+  };
   const inputId = useId();
   const data = places.status === "ready" ? places.data : null;
 
@@ -45,6 +60,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
     () =>
       rows.map((r, i) => ({
         id: r.place.id,
+        name: r.place.name,
         lat: r.place.lat,
         lng: r.place.lng,
         top: i === 0 && r.open !== false,
@@ -66,6 +82,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
     setSelectedId(null);
     setDestination(spot.name);
     setManualPosition(spot.lat, spot.lng);
+    setSheetStop("half");
   };
 
   const submit = (e: FormEvent) => {
@@ -74,9 +91,20 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
   };
 
   return (
-    <main className="member destination">
-      <div className={`member__map destination__map${chosen ? "" : " destination__map--off"}`}>
-        <MapView position={chosen ? here : null} places={pins} />
+    <main className="member member--map-sheet destination">
+      <div className={`member__map member__map--full destination__map${chosen ? "" : " destination__map--off"}`}>
+        <MapView
+          position={chosen ? here : null}
+          places={pins}
+          height={null}
+          bottomInset={sheetInset(sheetStop)}
+          focusId={selectedId}
+          focusSeq={focusSeq}
+          onSelectPlace={(id) => {
+            select(id);
+            scrollToRow(id);
+          }}
+        />
         {!chosen && (
           <div className="destination__veil" aria-hidden="true">
             <svg className="destination__x" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -88,78 +116,85 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
         )}
       </div>
 
-      <section className="member__body">
-        <div className="destination__banner">
-          <div className="destination__banner-text">
-            <p className="destination__banner-title">Live rewards are off</p>
-            <p className="destination__banner-body">Turn them on to get a text when a reward is ahead.</p>
+      <BottomSheet
+        stop={sheetStop}
+        onStopChange={setSheetStop}
+        label="Places near your destination"
+        header={chosen && rows.length > 0 ? `${rows.length} places near ${destination}` : "Find places"}
+      >
+        <div className="member__body member__body--sheet">
+          <div className="destination__banner">
+            <div className="destination__banner-text">
+              <p className="destination__banner-title">Live rewards are off</p>
+              <p className="destination__banner-body">Turn them on to get a text when a reward is ahead.</p>
+            </div>
+            <Button className="destination__turn-on" onClick={onOpenSettings}>
+              Turn on
+            </Button>
           </div>
-          <Button className="destination__turn-on" onClick={onOpenSettings}>
-            Turn on
-          </Button>
-        </div>
 
-        {editing ? (
-          <div className="destination__field">
-            <form className="destination__form" onSubmit={submit}>
-              <label htmlFor={inputId} className="destination__label">
-                {DESTINATION_LABEL}
-              </label>
-              <div className="ui-search destination__search">
-                <input
-                  id={inputId}
-                  className="ui-search__input"
-                  type="search"
-                  enterKeyHint="search"
-                  placeholder="Street or place"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <Button type="submit">Find places</Button>
+          {editing ? (
+            <div className="destination__field">
+              <form className="destination__form" onSubmit={submit}>
+                <label htmlFor={inputId} className="destination__label">
+                  {DESTINATION_LABEL}
+                </label>
+                <div className="ui-search destination__search">
+                  <input
+                    id={inputId}
+                    className="ui-search__input"
+                    type="search"
+                    enterKeyHint="search"
+                    placeholder="Street or place"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <Button type="submit">Find places</Button>
+                </div>
+              </form>
+              <div className="ui-chips" aria-label="Quick picks">
+                {QUICK_PICKS.map((s) => (
+                  <button key={s} type="button" className="ui-chip destination__chip" onClick={() => pick(s)}>
+                    {s}
+                  </button>
+                ))}
               </div>
-            </form>
-            <div className="ui-chips" aria-label="Quick picks">
-              {QUICK_PICKS.map((s) => (
-                <button key={s} type="button" className="ui-chip destination__chip" onClick={() => pick(s)}>
-                  {s}
-                </button>
-              ))}
+              {miss && (
+                <p className="member__message" role="status">
+                  We do not know “{miss}” yet. Try a street or a place in Chelsea or the West Village.
+                </p>
+              )}
             </div>
-            {miss && (
-              <p className="member__message" role="status">
-                We do not know “{miss}” yet. Try a street or a place in Chelsea or the West Village.
-              </p>
-            )}
-          </div>
-        ) : (
-          destination && (
-            <div className="member__spot">
-              <p className="member__message" role="status">
-                Showing rewards near {destination}.
-              </p>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setQuery("");
-                  setEditing(true);
-                }}
-              >
-                Change destination
-              </Button>
-            </div>
-          )
-        )}
+          ) : (
+            destination && (
+              <div className="member__spot">
+                <p className="member__message" role="status">
+                  Showing rewards near {destination}.
+                </p>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setQuery("");
+                    setEditing(true);
+                  }}
+                >
+                  Change destination
+                </Button>
+              </div>
+            )
+          )}
 
-        {places.status === "error" ? (
-          <LoadError message={places.message} onRetry={places.retry} />
-        ) : places.status === "loading" ? (
-          destination !== null && <PlaceListSkeleton rows={3} />
-        ) : !chosen ? null : rows.length === 0 ? (
-          <NothingNearby />
-        ) : (
-          <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
-        )}
-      </section>
+          {places.status === "error" ? (
+            <LoadError message={places.message} onRetry={places.retry} />
+          ) : places.status === "loading" ? (
+            destination !== null && <PlaceListSkeleton rows={3} />
+          ) : !chosen ? null : rows.length === 0 ? (
+            <NothingNearby />
+          ) : (
+            <PlaceList rows={rows} selectedId={selectedId} onSelect={select} />
+          )}
+        </div>
+      </BottomSheet>
     </main>
   );
 }

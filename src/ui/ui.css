@@ -700,3 +700,104 @@
     animation: none;
   }
 }
+
+/* ---------- Map pin label ---------- */
+/* Leaflet tooltip on a place pin: a small white pill with the place name. */
+
+.leaflet-tooltip.ui-map-tip {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+}
+
+.leaflet-tooltip-top.ui-map-tip::before {
+  border-top-color: var(--color-bg);
+}
+
+/* No browser focus ring on a pin after a mouse click or tap. Keyboard focus still shows it. */
+.leaflet-container path.leaflet-interactive:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---------- BottomSheet ---------- */
+/* A sheet over a full-screen map. Height is set by BottomSheet.tsx (peek, half, full). */
+
+.ui-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 900; /* above the map, under the nudge (1000) */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--content-max);
+  height: 112px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sheet);
+  transition: height var(--motion-base) var(--ease-out);
+}
+
+.ui-sheet--dragging {
+  transition: none;
+}
+
+.ui-sheet__top {
+  flex: none;
+  padding: 0 var(--space-5) var(--space-3);
+  cursor: grab;
+  touch-action: none; /* the finger moves the sheet, not the page */
+  user-select: none;
+}
+
+.ui-sheet--dragging .ui-sheet__top {
+  cursor: grabbing;
+}
+
+.ui-sheet__handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: inherit;
+}
+
+.ui-sheet__handle:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.ui-sheet__grip {
+  width: 40px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-divider);
+}
+
+.ui-sheet__header {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.ui-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-5) calc(var(--space-6) + var(--host-badge-space) + env(safe-area-inset-bottom));
+}
