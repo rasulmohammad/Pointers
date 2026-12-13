@@ -1,16 +1,27 @@
 // Live tab: sales right now, the stock room and the agent's alerts.
 // All numbers are simulated. Groups, tickets and totals only: never a member.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OfferRule, RulesRequest } from "../../lib/contract";
 import { Badge, Button, Card, EstimatedBadge } from "../ui/components";
 import { formatUsd } from "../ui/format";
 import { runAgent, type AgentAlert } from "./agent";
-import { AutopilotPanel } from "./AutopilotPanel";
-import { boostRule, DEFAULT_LIMITS, runAutopilot, type AutopilotLimits } from "./autopilot";
+import { aiAgentStatus, askAgent } from "./agent-client";
+import { agentRecording } from "./agent-recording";
+import { situationFor } from "./agent-situation";
+import { AutopilotPanel, type AgentMode } from "./AutopilotPanel";
+import {
+  boostRule,
+  hourContext,
+  limitsForTraffic,
+  playRange,
+  runAutopilot,
+  type AiMove,
+  type AutopilotLimits,
+} from "./autopilot";
 import { clockLabel, GROUP_LABEL, offerText } from "./labels";
 import { fakeInventory, makeTicket, ticketsBefore, todayVisits, type Ticket } from "./live-data";
-import { longestSlowWindow, type HourTraffic } from "./traffic";
+import type { HourTraffic } from "./traffic";
 
 export interface LiveScreenProps {
   merchantId: string;
@@ -30,15 +41,11 @@ export interface LiveScreenProps {
 
 /** While the autopilot is on, it starts these boosts itself, so the manual ideas for them are hidden. */
 const AUTOPILOT_KINDS = new Set(["move_stock", "boost_points"]);
-/** Autopilot limits that fit this restaurant: its own longest slow stretch, or the defaults. */
-function limitsFor(traffic: HourTraffic[]): AutopilotLimits {
-  const slow = longestSlowWindow(traffic);
-  if (!slow) return DEFAULT_LIMITS;
-  const open = Number(slow.open.slice(0, 2));
-  const close = slow.close === "23:59" ? 24 : Number(slow.close.slice(0, 2));
-  return { ...DEFAULT_LIMITS, open, close: Math.max(open + 1, close) };
-}
+/** Shortest time each hour stays on screen during Play. A live AI answer can make it longer. */
 const PLAY_STEP_MS = 2400;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+type Moves = Record<number, AiMove | undefined>;
+const NO_MOVES: Moves = {};
 
 /** The current hour in New York, kept inside opening hours so the demo has data. */
 function nyHourNow(open: number, close: number, slowStart: number): number {
@@ -57,10 +64,7 @@ const TONE_LABEL = { action: "Agent idea", warning: "Heads up", info: "Note" } a
 export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPause, startChecking = false, merchantName = "Your restaurant", onAutopilotRule }: LiveScreenProps) {
   const open = Math.min(...traffic.map((t) => t.hour));
   const close = Math.max(...traffic.map((t) => t.hour)) + 1;
-  const fitted = useMemo(() => limitsFor(traffic), [traffic]);
-  // Play the afternoon: from an hour before the slow stretch to an hour after it.
-  const playFrom = Math.max(open + 1, fitted.open - 1);
-  const playTo = Math.min(close - 1, fitted.close + 1);
+  const fitted = useMemo(() => limitsForTraffic(traffic), [traffic]);
   const [now, setNow] = useState(() => nyHourNow(open, close, Math.max(open + 1, fitted.open)));
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -71,6 +75,34 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
   const [limits, setLimits] = useState<AutopilotLimits>(fitted);
   const [undoHour, setUndoHour] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const { from: playFrom, to: playTo } = playRange(traffic, limits);
+  // The AI agent. "ai": Gemini decides each hour (live, or the recording), and the rules check it.
+  const [decider, setDecider] = useState<"ai" | "rules">("ai");
+  const [server, setServer] = useState<{ ai: boolean; model: string } | null | undefined>(undefined);
+  const [liveMoves, setLiveMoves] = useState<Moves>({});
+  const [asking, setAsking] = useState<number | null>(null);
+  const playToken = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    void aiAgentStatus().then((s) => alive && setServer(s));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const recording = agentRecording && agentRecording.restaurant === merchantName ? agentRecording : null;
+  const mode: AgentMode =
+    decider === "rules" ? "rules" : server === undefined ? "checking" : server?.ai ? "live" : recording ? "recorded" : "off";
+  const recordedMoves = useMemo<Moves>(() => {
+    const out: Moves = {};
+    for (const [h, m] of Object.entries(recording?.moves ?? {})) out[Number(h)] = { ...m, by: "recorded-ai" };
+    return out;
+  }, [recording]);
+  const aiMoves: Moves = mode === "live" ? liveMoves : mode === "recorded" ? recordedMoves : NO_MOVES;
+
+  // New limits or a new decider: earlier live answers no longer fit.
+  useEffect(() => setLiveMoves({}), [limits, decider]);
 
   // Moving the clock back to before UNDO starts the day over.
   useEffect(() => {
@@ -78,8 +110,8 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
   }, [now, undoHour]);
 
   const day = useMemo(
-    () => (autopilot ? runAutopilot({ merchantName, traffic, inventory: fakeInventory, limits, now, undoHour }) : null),
-    [autopilot, merchantName, traffic, limits, now, undoHour],
+    () => (autopilot ? runAutopilot({ merchantName, traffic, inventory: fakeInventory, limits, now, undoHour, aiMoves }) : null),
+    [autopilot, merchantName, traffic, limits, now, undoHour, aiMoves],
   );
   const boosts = day?.boosts ?? {};
 
@@ -90,20 +122,40 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
     // activeKey covers the boost and its hours, so the rule is sent only when it changes.
   }, [activeKey, merchantId, onAutopilotRule]);
 
-  // Play the afternoon: move the clock one hour at a time, so the agent's decisions show one by one.
-  useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      setNow((h) => {
-        if (h >= playTo) {
-          setPlaying(false);
-          return h;
+  // Play the afternoon: one hour at a time. With the live AI agent, each hour waits for Gemini's move.
+  const stopPlay = useCallback(() => {
+    playToken.current++;
+    setPlaying(false);
+    setAsking(null);
+  }, []);
+  useEffect(() => stopPlay, [stopPlay]);
+
+  const play = async () => {
+    const token = ++playToken.current;
+    setUndoHour(null);
+    setPlaying(true);
+    const moves: Moves = {};
+    setLiveMoves(moves);
+    for (let h = playFrom; h <= playTo; h++) {
+      const started = Date.now();
+      if (mode === "live") {
+        const ctx = hourContext({ merchantName, traffic, inventory: fakeInventory, limits, now: h, aiMoves: moves });
+        // After a budget stop no reward can start, so there is nothing to ask.
+        if (ctx && !ctx.budgetDone) {
+          setAsking(h);
+          const answer = await askAgent(situationFor(ctx));
+          if (token !== playToken.current) return;
+          moves[h] = "move" in answer ? { ...answer.move, by: "ai" } : { action: "wait", by: "ai", error: answer.error.slice(0, 120) };
+          setLiveMoves({ ...moves });
+          setAsking(null);
         }
-        return h + 1;
-      });
-    }, PLAY_STEP_MS);
-    return () => clearInterval(id);
-  }, [playing, playTo]);
+      }
+      setNow(h);
+      await sleep(Math.max(0, PLAY_STEP_MS - (Date.now() - started)));
+      if (token !== playToken.current) return;
+    }
+    setPlaying(false);
+  };
 
   // The first check after sign-in.
   useEffect(() => {
@@ -179,7 +231,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
             value={now}
             onChange={(e) => {
               // A manual move takes the clock back from Play.
-              setPlaying(false);
+              stopPlay();
               setNow(Number(e.target.value));
             }}
           />
@@ -224,11 +276,16 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
         undone={undoHour !== null}
         onUndo={() => setUndoHour(now)}
         playing={playing}
-        onPlay={() => {
-          setUndoHour(null);
-          setNow(playFrom);
-          setPlaying(true);
+        onPlay={() => void play()}
+        mode={mode}
+        decider={decider}
+        onDecider={(d: "ai" | "rules") => {
+          stopPlay();
+          setDecider(d);
         }}
+        model={server?.model ?? ""}
+        recordedAt={recording?.recorded_at ?? null}
+        asking={asking}
         hours={traffic.map((t) => t.hour)}
       />
 

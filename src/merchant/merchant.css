@@ -1074,3 +1074,70 @@
 .m-source strong {
   color: var(--color-text);
 }
+
+/* Who decides: AI agent or rules */
+.m-decider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.m-decider__switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.m-decider__opt {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.m-decider__opt[aria-checked="true"] {
+  background: #fff;
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.m-decider__opt:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.m-decider__text {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.m-log__by {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.m-asking {
+  animation: m-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes m-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-asking {
+    animation: none;
+  }
+}
