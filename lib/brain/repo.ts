@@ -1,0 +1,161 @@
+import type { Member, Offer, OfferRule, Partner, Place, Visit } from "../contract";
+
+/** An offer with the rule it came from. Used for results and for a YES reply. */
+export interface OfferWithRule {
+  offer: Offer;
+  rule: OfferRule;
+}
+
+/** Everything the brain reads and writes. One SQL version and one in-memory version. */
+export interface BrainRepo {
+  getMember(id: string): Promise<Member | null>;
+  getMemberByPhone(phone: string): Promise<Member | null>;
+  listMembers(): Promise<Member[]>;
+  setOptedIn(memberId: string, optedIn: boolean): Promise<void>;
+
+  getPlace(id: string): Promise<Place | null>;
+  getPartner(placeId: string): Promise<Partner | null>;
+
+  listActiveRules(merchantId: string): Promise<OfferRule[]>;
+
+  listMemberVisits(memberId: string): Promise<Visit[]>;
+  listPlaceVisits(placeId: string): Promise<Visit[]>;
+  listAllVisits(): Promise<Visit[]>;
+  insertVisit(v: Visit): Promise<void>;
+
+  listMemberOffers(memberId: string): Promise<Offer[]>;
+  /** Offers sent from `fromIso` up to (not including) `toIso`, counted for each rule ID. */
+  countSentByRule(ruleIds: string[], fromIso: string, toIso: string): Promise<Record<string, number>>;
+  insertOffer(o: Offer): Promise<void>;
+  setOfferChannel(offerId: string, channel: Offer["channel"]): Promise<void>;
+  /** The newest offer of this member at this merchant that is sent after `sinceIso` and not redeemed. */
+  findOpenOffer(memberId: string, merchantId: string, sinceIso: string): Promise<OfferWithRule | null>;
+  /** The newest text offer of this member sent after `sinceIso`. */
+  findLatestTextOffer(memberId: string, sinceIso: string): Promise<OfferWithRule | null>;
+  markRedeemed(offerId: string, atIso: string, spendCents: number): Promise<void>;
+  listMerchantOffers(merchantId: string): Promise<OfferWithRule[]>;
+}
+
+export interface MemorySeed {
+  members?: Member[];
+  places?: Place[];
+  partners?: Partner[];
+  rules?: OfferRule[];
+  visits?: Visit[];
+  offers?: Offer[];
+}
+
+const byTimeDesc = (a: Offer, b: Offer) => b.sent_at.localeCompare(a.sent_at);
+
+/** In-memory repo for tests. Not for production: it forgets everything on restart. */
+export class MemoryRepo implements BrainRepo {
+  members: Member[];
+  places: Place[];
+  partners: Partner[];
+  rules: OfferRule[];
+  visits: Visit[];
+  offers: Offer[];
+
+  constructor(seed: MemorySeed = {}) {
+    this.members = seed.members ?? [];
+    this.places = seed.places ?? [];
+    this.partners = seed.partners ?? [];
+    this.rules = seed.rules ?? [];
+    this.visits = seed.visits ?? [];
+    this.offers = seed.offers ?? [];
+  }
+
+  async getMember(id: string) {
+    return this.members.find((m) => m.id === id) ?? null;
+  }
+  async getMemberByPhone(phone: string) {
+    return this.members.find((m) => m.phone === phone) ?? null;
+  }
+  async listMembers() {
+    return [...this.members];
+  }
+  async setOptedIn(memberId: string, optedIn: boolean) {
+    const m = this.members.find((x) => x.id === memberId);
+    if (m) m.opted_in_texts = optedIn;
+  }
+  async getPlace(id: string) {
+    return this.places.find((p) => p.id === id) ?? null;
+  }
+  async getPartner(placeId: string) {
+    return this.partners.find((p) => p.place_id === placeId) ?? null;
+  }
+  async listActiveRules(merchantId: string) {
+    return this.rules.filter((r) => r.merchant_id === merchantId && r.status === "active");
+  }
+  async listMemberVisits(memberId: string) {
+    return this.visits.filter((v) => v.member_id === memberId);
+  }
+  async listPlaceVisits(placeId: string) {
+    return this.visits.filter((v) => v.place_id === placeId);
+  }
+  async listAllVisits() {
+    return [...this.visits];
+  }
+  async insertVisit(v: Visit) {
+    this.visits.push(v);
+  }
+  async listMemberOffers(memberId: string) {
+    return this.offers.filter((o) => o.member_id === memberId);
+  }
+  async countSentByRule(ruleIds: string[], fromIso: string, toIso: string) {
+    const out: Record<string, number> = {};
+    const from = new Date(fromIso).getTime();
+    const to = new Date(toIso).getTime();
+    for (const o of this.offers) {
+      const t = new Date(o.sent_at).getTime();
+      if (ruleIds.includes(o.rule_id) && t >= from && t < to) out[o.rule_id] = (out[o.rule_id] ?? 0) + 1;
+    }
+    return out;
+  }
+  async insertOffer(o: Offer) {
+    this.offers.push(o);
+  }
+  async setOfferChannel(offerId: string, channel: Offer["channel"]) {
+    const o = this.offers.find((x) => x.id === offerId);
+    if (o) o.channel = channel;
+  }
+  private withRule(o: Offer): OfferWithRule | null {
+    const rule = this.rules.find((r) => r.id === o.rule_id);
+    return rule ? { offer: o, rule } : null;
+  }
+  async findOpenOffer(memberId: string, merchantId: string, sinceIso: string) {
+    const list = this.offers
+      .filter((o) => o.member_id === memberId && !o.redeemed_at && o.sent_at >= sinceIso)
+      .sort(byTimeDesc);
+    for (const o of list) {
+      const x = this.withRule(o);
+      if (x && x.rule.merchant_id === merchantId) return x;
+    }
+    return null;
+  }
+  async findLatestTextOffer(memberId: string, sinceIso: string) {
+    const list = this.offers
+      .filter((o) => o.member_id === memberId && o.channel === "photon_text" && o.sent_at >= sinceIso)
+      .sort(byTimeDesc);
+    for (const o of list) {
+      const x = this.withRule(o);
+      if (x) return x;
+    }
+    return null;
+  }
+  async markRedeemed(offerId: string, atIso: string, spendCents: number) {
+    const o = this.offers.find((x) => x.id === offerId);
+    if (o) {
+      o.redeemed_at = atIso;
+      o.spend_cents = spendCents;
+    }
+  }
+  async listMerchantOffers(merchantId: string) {
+    const out: OfferWithRule[] = [];
+    for (const o of this.offers) {
+      const x = this.withRule(o);
+      if (x && x.rule.merchant_id === merchantId) out.push(x);
+    }
+    return out;
+  }
+}

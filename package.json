@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "photon:test": "node --env-file=.env scripts/photon-test-text.ts",
+    "photon:webhook": "node --env-file=.env scripts/photon-register-webhook.ts"
   },
   "dependencies": {
     "@netlify/database": "^2.0.4",
