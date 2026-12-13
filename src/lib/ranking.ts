@@ -55,14 +55,44 @@ export const AHEAD_BONUS = 0.5;
 // With a 4x dining card, 7 of the 11 real partners pass.
 export const NUDGE_THRESHOLD_CENTS = 400;
 
+// ASSUMPTION: a full taste match (the member's favorite cuisine) multiplies the rank by 1 + TASTE_BONUS.
+// Taste changes the order only. It never changes the dollar value or the nudge threshold.
+export const TASTE_BONUS = 0.5;
+
 // Restaurants earn the card's dining rate.
 const CATEGORY: SpendCategory = "dining";
 
 const NY_TIME_ZONE = "America/New_York";
 
+// ---------- Member profile (optional) ----------
+
+/**
+ * What the app knows about the member's taste. Built one time from Bilt data (Bilt member MCP)
+ * or simulated. Raw transactions are never stored here. Cuisine names use the place.cuisine
+ * names (NYC Open Data), for example "Italian" or "New American".
+ * With no profile, the ranking is the same as before.
+ */
+export interface MemberProfile {
+  source: "bilt-mcp" | "simulated";
+  /** How much the member likes each cuisine, from 0 to 1. A missing cuisine counts as 0. */
+  cuisineAffinity: Readonly<Record<string, number>>;
+  /** The member's own typical spend for one visit, in cents, by cuisine. */
+  spendCentsByCuisine?: Readonly<Record<string, number>>;
+}
+
+/** Taste match from 0 to 1. No profile or an unknown cuisine gives 0. */
+export function tasteMatch(cuisine: string | null, profile?: MemberProfile | null): number {
+  if (!profile || !cuisine) return 0;
+  const affinity = profile.cuisineAffinity[cuisine] ?? 0;
+  return Math.min(1, Math.max(0, affinity));
+}
+
 // ---------- Value ----------
 
-export function typicalSpendCents(cuisine: string | null): number {
+/** The member's own spend for the cuisine when the profile has it, else the cuisine average. */
+export function typicalSpendCents(cuisine: string | null, profile?: MemberProfile | null): number {
+  const own = cuisine ? profile?.spendCentsByCuisine?.[cuisine] : undefined;
+  if (own && own > 0) return own;
   return (cuisine && S_HAT_CENTS_BY_CUISINE[cuisine]) || DEFAULT_S_HAT_CENTS;
 }
 
@@ -78,8 +108,13 @@ export function bestCardRate(cards: readonly Card[], linkedCardIds: readonly str
 }
 
 /** value = s_hat * (r_bilt + r_card) * v_point + perk + offer, in cents. */
-export function placeValueCents(place: PlaceWithRewards, cardRate: number, offerCents = 0): number {
-  const sHatDollars = typicalSpendCents(place.cuisine) / 100;
+export function placeValueCents(
+  place: PlaceWithRewards,
+  cardRate: number,
+  offerCents = 0,
+  profile?: MemberProfile | null,
+): number {
+  const sHatDollars = typicalSpendCents(place.cuisine, profile) / 100;
   const rBilt = place.partner?.bilt_points_rate ?? 0;
   const perk = place.partner?.perk_value_cents ?? 0;
   return sHatDollars * (rBilt + cardRate) * V_POINT_CENTS + perk + offerCents;
@@ -134,10 +169,15 @@ export function isOpenNow(hours: PlaceWithRewards["hours"], now: Date): boolean 
 
 // ---------- Rank ----------
 
-/** rank = value * exp(-d / d0) * open * (1 + 0.5 * ahead) */
-export function rankScore(valueCents: number, distanceMetres: number, open: boolean, ahead: boolean): number {
+/** rank = value * exp(-d / d0) * open * (1 + 0.5 * ahead) * (1 + 0.5 * taste) */
+export function rankScore(valueCents: number, distanceMetres: number, open: boolean, ahead: boolean, taste = 0): number {
   if (!open) return 0;
-  return valueCents * Math.exp(-distanceMetres / D0_METRES) * (1 + AHEAD_BONUS * (ahead ? 1 : 0));
+  return (
+    valueCents *
+    Math.exp(-distanceMetres / D0_METRES) *
+    (1 + AHEAD_BONUS * (ahead ? 1 : 0)) *
+    (1 + TASTE_BONUS * taste)
+  );
 }
 
 export interface RankContext {
@@ -150,6 +190,8 @@ export interface RankContext {
   /** Offers the member got from POST /event, by place id, in cents. */
   offerCentsByPlace?: Readonly<Record<string, number>>;
   radiusMetres?: number;
+  /** Optional taste profile. Without it, the ranking is the same as before. */
+  profile?: MemberProfile | null;
 }
 
 export interface RankedPlace {
@@ -161,6 +203,8 @@ export interface RankedPlace {
   open: boolean | null;
   bestCard: Card | null;
   score: number;
+  /** Taste match from 0 to 1. Set only when the context has a profile. */
+  taste?: number;
 }
 
 /** Places within the radius, best rank first. Closed places stay in the list with score 0. */
@@ -172,18 +216,21 @@ export function rankPlaces(places: readonly PlaceWithRewards[], ctx: RankContext
   for (const place of places) {
     const distanceMetres = walkingDistance(ctx.here, place);
     if (distanceMetres > radius) continue;
-    const valueCents = placeValueCents(place, rate, ctx.offerCentsByPlace?.[place.id] ?? 0);
+    const valueCents = placeValueCents(place, rate, ctx.offerCentsByPlace?.[place.id] ?? 0, ctx.profile);
     const open = isOpenNow(place.hours, ctx.now);
     const ahead = isAhead(ctx.heading, ctx.here, place);
-    ranked.push({
+    const taste = tasteMatch(place.cuisine, ctx.profile);
+    const row: RankedPlace = {
       place,
       valueCents,
       distanceMetres,
       ahead,
       open,
       bestCard: card,
-      score: rankScore(valueCents, distanceMetres, open !== false, ahead),
-    });
+      score: rankScore(valueCents, distanceMetres, open !== false, ahead, taste),
+    };
+    if (ctx.profile) row.taste = taste;
+    ranked.push(row);
   }
 
   // Stable tie-break by id, so a replay gives the same order as the live walk.

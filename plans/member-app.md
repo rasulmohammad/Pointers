@@ -355,3 +355,13 @@ Test on your end: pick the Demo Dining Card. Search "Chelsea Market". Ruby's Kit
 1. Run `npm run dev`. Open the page. The page must not ask for location.
 2. Tap "Show rewards near me". Allow location. A blue dot shows.
 3. Open the Netlify URL on an iPhone and on an Android. Walk. The dot moves and the update count goes up.
+
+### Sat Dec 12, about 9:50 p.m., optional taste profile (Bilt layer, step 2 start)
+
+- `src/lib/ranking.ts` has an optional `MemberProfile` (`cuisineAffinity`, `spendCentsByCuisine`). It goes in `RankContext.profile`.
+- Taste changes the order only: rank is multiplied by `1 + TASTE_BONUS * taste` (`TASTE_BONUS = 0.5`, ASSUMPTION). Dollar value and the nudge threshold do not change with taste.
+- The member's own spend for a cuisine replaces the cuisine average in the value.
+- Vitest proves that with no profile (undefined or null), `rankPlaces` gives the same output as before. 7 new tests. `npm run check` passes (306 tests).
+- Not wired into the screen yet. The Bilt bridge fills the profile after the MCP inspection (`plans/member-bilt-mcp.md`, step 1).
+
+Test on your end: run `npm run test -- src/lib/ranking.test.ts`. The "optional taste profile" tests pass.
