@@ -63,14 +63,11 @@ interface MapViewProps {
 }
 
 /** Pans so that `ll` sits in the middle of the part of the map that the bottom sheet does not cover. */
-function panVisible(map: L.Map, ll: L.LatLngExpression, bottomInset: number) {
-  if (!bottomInset) {
-    map.panTo(ll, { animate: true });
-    return;
-  }
-  const z = map.getZoom();
-  const target = map.project(ll, z).add([0, bottomInset / 2]);
-  map.panTo(map.unproject(target, z), { animate: true });
+function panVisible(map: L.Map, ll: L.LatLngExpression, bottomInset: number, zoom?: number) {
+  const z = zoom ?? map.getZoom();
+  const target = bottomInset ? map.unproject(map.project(ll, z).add([0, bottomInset / 2]), z) : ll;
+  if (zoom === undefined) map.panTo(target, { animate: true });
+  else map.setView(target, z, { animate: true });
 }
 
 /** Map event fired when the member picks a place (pin, list or pop-up). */
@@ -152,19 +149,31 @@ function FollowDot({ position, inset }: { position: GeoPoint | null; inset: numb
   const map = useMap();
   const [following, setFollowing] = useState(true);
   const button = useRef<HTMLButtonElement>(null);
+  // The return button moves and zooms the map itself. Then the follow effect must not pan again
+  // at once, because a pan stops the zoom animation half way.
+  const skipNextPan = useRef(false);
+  // A pinch or wheel zoom keeps following, but the button shows, so the member can reset the zoom.
+  const [zoom, setZoom] = useState(() => map.getZoom());
 
   useEffect(() => {
     const stop = () => setFollowing(false);
+    const onZoom = () => setZoom(map.getZoom());
     // A drag or a picked place means the member looks elsewhere: stop moving the map to the dot.
     map.on("dragstart", stop);
     map.on(PLACE_FOCUS, stop);
+    map.on("zoomend", onZoom);
     return () => {
       map.off("dragstart", stop);
       map.off(PLACE_FOCUS, stop);
+      map.off("zoomend", onZoom);
     };
   }, [map]);
 
   useEffect(() => {
+    if (skipNextPan.current) {
+      skipNextPan.current = false;
+      return;
+    }
     if (position && following) {
       panVisible(map, [position.lat, position.lng], inset);
     }
@@ -176,9 +185,9 @@ function FollowDot({ position, inset }: { position: GeoPoint | null; inset: numb
       L.DomEvent.disableClickPropagation(button.current);
       L.DomEvent.disableScrollPropagation(button.current);
     }
-  }, [following, position === null]);
+  }, [following, zoom, position === null]);
 
-  if (following || !position) return null;
+  if (!position || (following && zoom === START_ZOOM)) return null;
 
   return (
     <button
@@ -187,7 +196,12 @@ function FollowDot({ position, inset }: { position: GeoPoint | null; inset: numb
       className="member-map__back"
       aria-label="Back to my location"
       title="Back to my location"
-      onClick={() => setFollowing(true)}
+      onClick={() => {
+        // Back to the member at the start zoom, as when the map first opened.
+        panVisible(map, [position.lat, position.lng], inset, START_ZOOM);
+        skipNextPan.current = true;
+        setFollowing(true);
+      }}
     >
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
         <circle cx="12" cy="12" r="3.5" fill="currentColor" />
