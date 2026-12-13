@@ -16,3 +16,9 @@
   from = "/merchant/*"
   to = "/index.html"
   status = 200
+
+# The member account page is part of the single page app too.
+[[redirects]]
+  from = "/account"
+  to = "/index.html"
+  status = 200

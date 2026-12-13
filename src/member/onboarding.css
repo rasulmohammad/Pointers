@@ -19,6 +19,12 @@
   cursor: pointer;
 }
 
+/* The Account button sits in the top-left corner, across from Settings. */
+.onboarding__settings--account {
+  right: auto;
+  left: max(var(--space-3), calc((100vw - var(--content-max)) / 2 + var(--space-3)));
+}
+
 .onboarding__settings:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
