@@ -1,8 +1,9 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, useMap } from "react-leaflet";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
+import { VectorBaseMap } from "../ui/VectorBaseMap";
 import type { GeoPoint } from "./location";
 import "./member.css";
 
@@ -94,13 +95,8 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
       style={{ height, width: "100%" }}
       zoomControl={false}
     >
-      <TileLayer
-        // member.css turns the tiles black and white, so only our pins and marker have color.
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        className="member-map-tiles"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        maxZoom={19}
-      />
+      {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
+      <VectorBaseMap />
       {places.map((p) => (
         <CircleMarker
           key={p.id}

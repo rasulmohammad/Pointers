@@ -15,9 +15,11 @@
     "photon:webhook": "node --env-file=.env scripts/photon-register-webhook.ts"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@netlify/database": "^2.0.4",
     "@turf/turf": "^7.5.1",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^5.24.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1",

@@ -101,12 +101,6 @@
 
 /* ---------- Map: black and white ---------- */
 
-/* Grey tiles only. Pins and the "you are here" mark are in other panes, so they keep their color.
- * Lower contrast and a little more brightness push the map's own icons into the background. */
-.member-map-tiles {
-  filter: grayscale(1) brightness(1.06) contrast(0.85);
-}
-
 .member__map .leaflet-container {
   background: var(--color-surface);
   font-family: var(--font-family);
