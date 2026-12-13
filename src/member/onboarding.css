@@ -4,8 +4,8 @@
 .onboarding__corner {
   position: fixed;
   top: var(--space-3);
-  /* Stay inside the centered app column on wide screens. */
-  right: max(var(--space-3), calc((100vw - var(--content-max)) / 2 + var(--space-3)));
+  /* The top-right corner of the window, also on desktop. On a phone this is the same place as before. */
+  right: var(--space-3);
   z-index: 1000; /* above the Leaflet map panes */
   display: flex;
   flex-direction: column;
