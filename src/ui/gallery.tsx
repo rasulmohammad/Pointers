@@ -20,6 +20,7 @@ import { fakeCards } from "../../lib/fakes";
 import { nearbyPlaces, nudge, placeOfferUsedUp, placeWithOffer } from "./fixtures";
 import type { PlaceCardData } from "./components";
 import { LocationMark } from "./LocationMark";
+import { MapView, type MapPlace } from "../member/MapView";
 import { ReorderList } from "./ReorderList";
 import { Setup } from "./Setup";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "./states";
@@ -87,6 +88,15 @@ const accountContext: AgentContext = {
   synced_at: syncedAt,
   data: { get_points_balance: { points: 48250, tier: "Gold" } },
 };
+
+// Fake places near Chelsea Market for the map section. The first is the top place (the star).
+const GALLERY_PINS: MapPlace[] = [
+  { id: "g1", name: "Top place (star)", lat: 40.7429, lng: -74.0066, top: true, closed: false },
+  { id: "g2", name: "Open place", lat: 40.7421, lng: -74.0051, top: false, closed: false },
+  { id: "g3", name: "Open place 2", lat: 40.7417, lng: -74.0069, top: false, closed: false },
+  { id: "g4", name: "Closed place", lat: 40.7430, lng: -74.0052, top: false, closed: true },
+];
+const GALLERY_ME = { lat: 40.7424, lng: -74.0061, accuracy: 15, source: "manual" as const, timestamp: 0 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -194,6 +204,11 @@ function Gallery() {
           <LocationMark variant="dot" />
         </div>
         <p className="gallery__log">Brand mark, then the neutral fallback. Shown on a map-like background.</p>
+      </Section>
+
+      <Section title="Map pins">
+        <MapView position={GALLERY_ME} places={GALLERY_PINS} height={320} />
+        <p className="gallery__log">The top place (best points or perk right now) is a star. The others are small circles. Grey is closed.</p>
       </Section>
 
       <Section title="Re-ordering while walking">

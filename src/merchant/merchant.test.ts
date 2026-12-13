@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fakeSuggestionsResponse } from "../../lib/fakes";
 import { clockLabel, offerText } from "./labels";
-import { draftFromSuggestion, draftToRequest, type RuleDraft } from "./rule-draft";
+import type { OfferRule } from "../../lib/contract";
+import { draftFromSuggestion, draftToRequest, isAlreadyActive, type RuleDraft } from "./rule-draft";
 import { longestSlowWindow, slowHours } from "./traffic";
 
 const t = (pairs: [number, number][]) => pairs.map(([hour, expected_visits]) => ({ hour, expected_visits }));
@@ -77,5 +78,31 @@ describe("rule draft", () => {
     const check = draftToRequest("p1", { ...ok, ...change });
     expect(check.ok).toBe(false);
     if (!check.ok) expect(check.field).toBe(field);
+  });
+});
+
+describe("isAlreadyActive", () => {
+  const [dessert] = fakeSuggestionsResponse.suggestions;
+  const rule = (patch: Partial<OfferRule>): OfferRule => ({
+    id: "r",
+    merchant_id: "p1",
+    target_group: dessert.target_group,
+    offer_type: dessert.offer_type,
+    offer_value: dessert.offer_value,
+    offer_cost_cents: 250,
+    hours: { open: "14:00", close: "17:00" },
+    daily_limit: 20,
+    status: "active",
+    created_at: "2026-12-12T00:00:00Z",
+    ...patch,
+  });
+
+  it("is true for the same group, type and value in an active rule", () => {
+    expect(isAlreadyActive(dessert, [rule({ offer_value: ` ${dessert.offer_value.toUpperCase()} ` })])).toBe(true);
+  });
+  it("is false for another group, another value or a rule that is not active", () => {
+    expect(isAlreadyActive(dessert, [rule({ target_group: "new_neighbor" })])).toBe(false);
+    expect(isAlreadyActive(dessert, [rule({ offer_value: "Free coffee" })])).toBe(false);
+    expect(isAlreadyActive(dessert, [rule({ status: "paused" })])).toBe(false);
   });
 });
