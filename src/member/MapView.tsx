@@ -1,12 +1,26 @@
 import "leaflet/dist/leaflet.css";
+import L from "leaflet";
 import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import type { GeoPoint } from "./location";
 import "./member.css";
 
 // Chelsea Market. The map starts here before the first position arrives.
 const START_CENTER: [number, number] = [40.7424, -74.0061];
 const START_ZOOM = 17;
+
+/**
+ * "You are here": the brand mark on a black badge (src/ui/LocationMark.tsx).
+ * Plain HTML, not an SVG path, so iOS Safari shows the token colors.
+ * If Bilt says no to the logo, use locationMarkHtml("dot").
+ */
+const meIcon = L.divIcon({
+  html: locationMarkHtml(),
+  className: "ui-locmark-icon",
+  iconSize: [LOCATION_MARK_SIZE, LOCATION_MARK_SIZE],
+  iconAnchor: [LOCATION_MARK_SIZE / 2, LOCATION_MARK_SIZE / 2],
+});
 
 export interface MapPlace {
   id: string;
@@ -65,7 +79,7 @@ function useMapColors() {
       text: token("--color-text", "#111111"),
       accent: token("--color-accent", "#0b7a4b"),
       closed: token("--color-border", "#6b6b6b"),
-      me: token("--color-info", "#1a3f99"),
+      me: token("--color-text", "#111111"),
     }),
     [],
   );
@@ -105,12 +119,14 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
           <Circle
             center={[position.lat, position.lng]}
             radius={position.accuracy}
-            pathOptions={{ color: c.me, fillColor: c.me, weight: 1, opacity: 0.4, fillOpacity: 0.08, interactive: false }}
+            pathOptions={{ color: c.me, fillColor: c.me, weight: 1, opacity: 0.3, fillOpacity: 0.06, interactive: false }}
           />
-          <CircleMarker
-            center={[position.lat, position.lng]}
-            radius={8}
-            pathOptions={{ color: c.bg, fillColor: c.me, weight: 3, opacity: 1, fillOpacity: 1, interactive: false }}
+          <Marker
+            position={[position.lat, position.lng]}
+            icon={meIcon}
+            interactive={false}
+            keyboard={false}
+            zIndexOffset={1000}
           />
         </>
       )}
