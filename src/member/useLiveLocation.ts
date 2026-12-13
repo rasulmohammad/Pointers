@@ -9,7 +9,7 @@ export interface LiveLocation {
   error: LocationError | null;
   /** Number of positions received since start. Helps to see GPS updates on the walk. */
   updates: number;
-  /** Call only from a tap handler. */
+  /** Call from a tap, or when the screen opens after the member allowed location. */
   start: () => void;
   stop: () => void;
 }

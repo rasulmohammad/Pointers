@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakePlacesResponse } from "../../lib/fakes";
 import type { GeoPoint } from "./location";
-import { MAX_LIST_ROWS, computeNearby, pushHistory, toPlaceCardData, visibleRows, whichPlaceChoices } from "./nearby";
+import { MAX_LIST_ROWS, computeNearby, pushHistory, shouldAutoStart, toPlaceCardData, visibleRows, whichPlaceChoices } from "./nearby";
 
 const { places, cards } = fakePlacesResponse;
 
@@ -107,5 +107,17 @@ describe("whichPlaceChoices", () => {
   it("asks nothing for a replay or a manual spot", () => {
     expect(whichPlaceChoices(ranked, here(200, "replay"))).toEqual([]);
     expect(whichPlaceChoices(ranked, here(200, "manual"))).toEqual([]);
+  });
+});
+
+describe("shouldAutoStart", () => {
+  it("starts location by itself when the member allowed it and nothing runs yet", () => {
+    expect(shouldAutoStart({ locationOptIn: true, status: "idle" })).toBe(true);
+  });
+  it("waits for a tap when location is off or already running or failed", () => {
+    expect(shouldAutoStart({ locationOptIn: false, status: "idle" })).toBe(false);
+    expect(shouldAutoStart({ locationOptIn: true, status: "asking" })).toBe(false);
+    expect(shouldAutoStart({ locationOptIn: true, status: "live" })).toBe(false);
+    expect(shouldAutoStart({ locationOptIn: true, status: "error" })).toBe(false);
   });
 });
