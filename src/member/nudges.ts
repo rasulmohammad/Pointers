@@ -107,3 +107,29 @@ export function loadDontAsk(storage: Pick<Storage, "getItem"> = localStorage): S
 export function saveDontAsk(ids: ReadonlySet<string>, storage: Pick<Storage, "setItem"> = localStorage): void {
   storage.setItem(DONT_ASK_KEY, JSON.stringify([...ids]));
 }
+
+// ---------- Server replies, for testing ----------
+
+// The reason codes from POST /api/event (lib/brain/decide.ts and handlers.ts), in plain words.
+const REASON_TEXT: Record<string, string> = {
+  nudged: "Offer sent.",
+  nudged_text_failed: "Offer made, but the text did not send. Shown in the app only.",
+  fake_nudge: "Offer sent (local fake, no server).",
+  visit_recorded: "Visit saved. Visits never send an offer.",
+  offer_redeemed: "Visit saved and counted as an offer used.",
+  value_too_low: "Blocked: the place is worth less than $3 to you.",
+  below_threshold: "Blocked: the place is worth too little (local fake).",
+  quiet_hours: "Blocked: quiet hours (9 p.m. to 9 a.m.).",
+  member_limit_reached: "Blocked: you got too many offers in the current window.",
+  no_active_rule: "Blocked: this place has no active offer rule.",
+  outside_rule_hours: "Blocked: the offer rule is outside its hours now.",
+  place_closed: "Blocked: the place is closed now.",
+  not_in_target_group: "Blocked: you are not in the customer group of the offer rule.",
+  rule_cooldown: "Blocked: this offer rule already reached you in the last 7 days.",
+  daily_limit_reached: "Blocked: the offer rule reached its daily limit.",
+};
+
+/** The plain-words meaning of a server reason code. An unknown code shows as it is. */
+export function reasonText(reason: string): string {
+  return REASON_TEXT[reason] ?? reason;
+}
