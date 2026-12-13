@@ -1,11 +1,15 @@
 import "../styles/tokens.css";
-import { useState } from "react";
-import { CreateAccountForm, LogInForm } from "../ui/AuthForms";
+import { useCallback, useEffect, useState } from "react";
+import type { AccountView, AgentContext } from "../../lib/bilt/types";
+import { AccountScreen } from "../account/AccountScreen";
+import { demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
+import { StateBox } from "../ui/states";
 import { Landing } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
-import { isLiveRewardsOn, logIn, logOut, loadSession, registerAccount, updateLiveRewards, type Account } from "./authStore";
+import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
 import { DestinationScreen } from "./DestinationScreen";
+import { legacyCleanup } from "./legacyCleanup";
 import { saveMemberOptIn } from "./memberApi";
 import { NearbyScreen } from "./NearbyScreen";
 import type { StoredSetup } from "./setupStore";
@@ -13,8 +17,6 @@ import { useLiveLocation } from "./useLiveLocation";
 import { usePlaces } from "./usePlaces";
 import "./member.css";
 import "./onboarding.css";
-
-type AuthScreen = "landing" | "create" | "login";
 
 // Live rewards on: GPS list, nudges and texts. The card picker is gone for now, so no linked cards.
 const LIVE_SETUP: StoredSetup = { cardIds: [], optIns: { location: true, offers: false, texts: true } };
@@ -28,75 +30,164 @@ function syncOptIn(account: Account) {
   );
 }
 
+// Delete the old email accounts once, before any state loads.
+legacyCleanup();
+
+const DEMO_ERROR = "The demo account is not available. Run netlify dev.";
+const BILT_ERRORS: Record<string, string> = {
+  access_denied: "Bilt sign-in was cancelled.",
+  state: "The sign-in link expired. Try again.",
+  token: "Bilt did not accept the sign-in. Try again.",
+  save: "We could not save your account. Try again.",
+};
+
+/** Reads ?bilt_error from the callback, then removes it from the address bar. */
+function takeBiltError(): string | null {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get("bilt_error");
+  if (!code) return null;
+  url.searchParams.delete("bilt_error");
+  window.history.replaceState(null, "", url.pathname + url.search);
+  return BILT_ERRORS[code] ?? "Bilt sign-in failed. Try again.";
+}
+
+const onAccountPath = () => window.location.pathname.replace(/\/$/, "") === "/account";
+
 /** Entry point for the member app. src/App.tsx renders this. */
 export function MemberApp() {
   const places = usePlaces();
   const location = useLiveLocation();
-  const [account, setAccount] = useState<Account | null>(() => loadSession());
-  const [authScreen, setAuthScreen] = useState<AuthScreen>("landing");
-  const [authError, setAuthError] = useState<string | null>(null);
+  // undefined = still loading the session.
+  const [view, setView] = useState<AccountView | null | undefined>(undefined);
+  const [context, setContext] = useState<AgentContext | null>(null);
+  const [live, setLive] = useState(() => loadLiveRewards(""));
+  const [authError, setAuthError] = useState<string | null>(() => takeBiltError());
   const [busy, setBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(onAccountPath);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
-  const goTo = (screen: AuthScreen) => {
-    setAuthError(null);
-    setAuthScreen(screen);
-  };
+  const signedIn = useCallback((v: AccountView | null) => {
+    setView(v);
+    setCurrentMemberId(v?.member_id ?? null);
+    if (v) setLive(loadLiveRewards(v.member_id));
+  }, []);
 
-  const finishAuth = async (attempt: Promise<{ ok: true; account: Account } | { ok: false; error: string }>) => {
-    setBusy(true);
-    const result = await attempt;
-    setBusy(false);
-    if (!result.ok) {
-      setAuthError(result.error);
-      return;
-    }
-    setAuthError(null);
-    setAccount(result.account);
-  };
+  useEffect(() => {
+    getMe()
+      .then(signedIn)
+      .catch((err: unknown) => {
+        console.warn("Could not load the session.", err);
+        signedIn(null);
+      });
+  }, [signedIn]);
+
+  useEffect(() => {
+    const onPop = () => setAccountOpen(onAccountPath());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // Load the agent JSON when the account page opens, and again after each refresh.
+  useEffect(() => {
+    if (!accountOpen || !view) return;
+    getContext()
+      .then(setContext)
+      .catch(() => setContext(null));
+  }, [accountOpen, view]);
+
+  const account: Account | null = view ? { memberId: view.member_id, name: view.name ?? "Bilt member", liveRewards: live } : null;
 
   const update = (patch: Partial<Account["liveRewards"]>, sync = false) => {
     if (!account) return;
-    const next = updateLiveRewards(account.email, patch);
-    setAccount(next);
-    if (sync) syncOptIn(next);
+    const next = { ...live, ...patch };
+    saveLiveRewards(account.memberId, next);
+    setLive(next);
+    if (sync) syncOptIn({ ...account, liveRewards: next });
   };
 
   // Called straight from the tap, so Safari shows the location prompt.
   const allowLocation = () => {
     location.start();
-    update({ location: "allowed" }, account?.liveRewards.phone != null);
+    update({ location: "allowed" }, live.phone != null);
   };
 
-  if (!account) {
-    // Landing has its own full-width <main>, so it can use two columns on desktop.
-    if (authScreen === "landing") {
-      return <Landing onCreateAccount={() => goTo("create")} onLogIn={() => goTo("login")} />;
+  const openAccount = (open: boolean) => {
+    window.history.pushState(null, "", open ? "/account" : "/");
+    setAccountOpen(open);
+  };
+
+  const logOut = async () => {
+    location.stop();
+    await logOutBilt().catch(() => undefined);
+    setSettingsOpen(false);
+    signedIn(null);
+    window.history.replaceState(null, "", "/");
+    setAccountOpen(false);
+  };
+
+  const refresh = async () => {
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      signedIn(await refreshMe());
+    } catch (err) {
+      setRefreshError(err instanceof Error ? err.message : "Could not refresh.");
+    } finally {
+      setRefreshing(false);
     }
+  };
+
+  if (view === undefined) {
     return (
       <main className="member">
-        {authScreen === "create" ? (
-          <CreateAccountForm
-            onSubmit={(v) => finishAuth(registerAccount(v))}
-            onLogIn={() => goTo("login")}
-            onBack={() => goTo("landing")}
-            error={authError}
-            busy={busy}
-          />
-        ) : (
-          <LogInForm
-            onSubmit={(v) => finishAuth(logIn(v.email, v.password))}
-            onCreateAccount={() => goTo("create")}
-            onBack={() => goTo("landing")}
-            error={authError}
-            busy={busy}
-          />
-        )}
+        <StateBox title="Loading your account" />
       </main>
     );
   }
 
-  const live = account.liveRewards;
+  if (!account || !view) {
+    const startDemo = async () => {
+      setBusy(true);
+      setAuthError(null);
+      try {
+        await demoLogIn();
+        signedIn(await getMe());
+        openAccount(true);
+      } catch {
+        setAuthError(DEMO_ERROR);
+      } finally {
+        setBusy(false);
+      }
+    };
+    // Landing has its own full-width <main>, so it can use two columns on desktop.
+    return (
+      <Landing
+        onBilt={() => window.location.assign("/api/bilt/login")}
+        onDemo={() => void startDemo()}
+        biltAvailable={window.location.port === "45454"}
+        busy={busy}
+        error={authError}
+      />
+    );
+  }
+
+  if (accountOpen) {
+    return (
+      <main className="member">
+        <AccountScreen
+          view={view}
+          context={context}
+          onRefresh={() => void refresh()}
+          refreshing={refreshing}
+          refreshError={refreshError}
+          onBack={() => openAccount(false)}
+          onLogOut={() => void logOut()}
+        />
+      </main>
+    );
+  }
 
   if (live.location === "unasked") {
     return (
@@ -128,13 +219,7 @@ export function MemberApp() {
           onAddPhone={(phone) => update({ phone, phoneAsked: true }, true)}
           onTurnOffTexts={() => update({ phone: null }, true)}
           onBack={() => setSettingsOpen(false)}
-          onLogOut={() => {
-            location.stop();
-            logOut();
-            setSettingsOpen(false);
-            setAccount(null);
-            goTo("landing");
-          }}
+          onLogOut={() => void logOut()}
         />
       </main>
     );
@@ -149,6 +234,9 @@ export function MemberApp() {
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}
+      <button type="button" className="onboarding__settings onboarding__settings--account" onClick={() => openAccount(true)}>
+        Account
+      </button>
       <button type="button" className="onboarding__settings" onClick={openSettings}>
         Settings
       </button>

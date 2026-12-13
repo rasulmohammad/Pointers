@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:bilt": "sh -c 'set -a; [ -f .env ] && . ./.env; set +a; exec netlify dev --port 45454 --functions netlify/functions --target-port 5199 --command \"vite --port 5199 --strictPort\"'",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",

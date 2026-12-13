@@ -15,6 +15,17 @@ const post = (fn: (r: Request) => Promise<Response>, body: unknown, headers: Rec
   fn(new Request("http://localhost/x", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers }));
 const get = (fn: (r: Request) => Promise<Response>, qs = "") => fn(new Request(`http://localhost/x${qs}`));
 
+describe("event function: member access", () => {
+  it("refuses a web member without a session", async () => {
+    const { MemoryBiltRepo } = await import("../../lib/bilt/repo");
+    const { setBiltRepo } = await import("../../lib/bilt/server");
+    setBiltRepo(new MemoryBiltRepo());
+    const res = await post(event, { member_id: "web_bilt_x", place_id: "p1", kind: "near_partner", value_cents: 400 });
+    setBiltRepo(null);
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("event function (fakes)", () => {
   const good = { member_id: "m1", place_id: "p1", kind: "near_partner", value_cents: 400 };
   it("returns a nudge in the contract shape", async () => {

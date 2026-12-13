@@ -1,5 +1,6 @@
 import type { ErrorResponse, MemberOptInResponse } from "../../lib/contract";
 import { handleMemberOptIn, parseMemberOptInRequest } from "../../lib/brain/handlers";
+import { checkMemberAccess } from "../../lib/bilt/server";
 import { buildDeps, useFakeData } from "../../lib/brain/runtime";
 
 // POST /api/member. Onboarding saves the phone and text opt-in of a web member.
@@ -15,6 +16,9 @@ export default async (req: Request): Promise<Response> => {
   } catch {
     return Response.json({ error: "body must be JSON" } satisfies ErrorResponse, { status: 400 });
   }
+
+  const denied = await checkMemberAccess(req, body);
+  if (denied) return denied;
 
   if (useFakeData()) {
     const parsed = parseMemberOptInRequest(body);

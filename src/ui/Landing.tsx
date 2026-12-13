@@ -2,14 +2,19 @@
 // Presentational only. Props in, callbacks out. Styles: src/ui/landing.css.
 
 import { Button, Card } from "./components";
+import { StateBox } from "./states";
 import "./landing.css";
 
 export interface LandingProps {
-  onCreateAccount: () => void;
-  onLogIn: () => void;
+  onBilt(): void;
+  onDemo(): void;
+  /** False when the app does not run on the local demo laptop (Bilt accepts only that redirect). */
+  biltAvailable: boolean;
+  busy?: boolean;
+  error?: string | null;
 }
 
-export function Landing({ onCreateAccount, onLogIn }: LandingProps) {
+export function Landing({ onBilt, onDemo, biltAvailable, busy = false, error }: LandingProps) {
   return (
     <main className="landing">
       <div className="landing__intro">
@@ -28,12 +33,16 @@ export function Landing({ onCreateAccount, onLogIn }: LandingProps) {
           <h2 className="landing__panel-title">Get started</h2>
           <p className="landing__caption">Best on your phone, while you walk.</p>
         </div>
+        {error && <StateBox tone="error" role="alert" title={error} />}
         <div className="landing__actions">
-          <Button block onClick={onCreateAccount}>
-            Create account
+          <Button block onClick={onBilt} disabled={busy || !biltAvailable}>
+            Continue with Bilt
           </Button>
-          <Button block variant="secondary" onClick={onLogIn}>
-            Log in
+          {!biltAvailable && (
+            <p className="landing__caption landing__note">Bilt sign-in works only on the local demo laptop.</p>
+          )}
+          <Button block variant="secondary" onClick={onDemo} disabled={busy}>
+            Try the demo account
           </Button>
         </div>
         <p className="landing__caption landing__area">Chelsea and the West Village. Your route stays on your phone.</p>

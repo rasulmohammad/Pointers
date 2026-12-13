@@ -1,20 +1,86 @@
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { Landing } from "./Landing";
+import { describe, expect, it, vi } from "vitest";
+import { Button } from "./components";
+import { Landing, type LandingProps } from "./Landing";
+
+const props = (over: Partial<LandingProps> = {}): LandingProps => ({
+  onBilt: () => {},
+  onDemo: () => {},
+  biltAvailable: true,
+  ...over,
+});
+
+type ButtonEl = ReactElement<{ children?: ReactNode; onClick?: () => void; disabled?: boolean }>;
+
+// Walks the element tree that Landing returns and finds the Button with this label.
+function findButton(node: ReactNode, label: string): ButtonEl | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findButton(child, label);
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+  if (!isValidElement(node)) return undefined;
+  const el = node as ButtonEl;
+  if (el.type === Button && el.props.children === label) return el;
+  return findButton(el.props.children, label);
+}
 
 describe("Landing", () => {
-  const html = renderToStaticMarkup(<Landing onCreateAccount={() => {}} onLogIn={() => {}} />);
+  const html = renderToStaticMarkup(<Landing {...props()} />);
 
   it("shows the headline", () => {
     expect(html).toContain("Every block pays you back. See it as you walk.");
   });
 
   it("shows both buttons", () => {
-    expect(html).toContain(">Create account</button>");
-    expect(html).toContain(">Log in</button>");
+    expect(html).toContain(">Continue with Bilt</button>");
+    expect(html).toContain(">Try the demo account</button>");
+  });
+
+  it("has no email buttons", () => {
+    expect(html).not.toContain("Create account");
+    expect(html).not.toContain(">Log in<");
   });
 
   it("shows the area caption", () => {
     expect(html).toContain("Chelsea and the West Village. Your route stays on your phone.");
+  });
+
+  it("enables the Bilt button and hides the note when Bilt is available", () => {
+    const tree = Landing(props());
+    expect(findButton(tree, "Continue with Bilt")?.props.disabled).toBe(false);
+    expect(html).not.toContain("Bilt sign-in works only on the local demo laptop.");
+  });
+
+  it("disables the Bilt button and shows the note when Bilt is not available", () => {
+    const tree = Landing(props({ biltAvailable: false }));
+    expect(findButton(tree, "Continue with Bilt")?.props.disabled).toBe(true);
+    expect(findButton(tree, "Try the demo account")?.props.disabled).toBe(false);
+    expect(renderToStaticMarkup(tree)).toContain("Bilt sign-in works only on the local demo laptop.");
+  });
+
+  it("calls the handlers", () => {
+    const onBilt = vi.fn();
+    const onDemo = vi.fn();
+    const tree = Landing(props({ onBilt, onDemo }));
+    findButton(tree, "Continue with Bilt")?.props.onClick?.();
+    findButton(tree, "Try the demo account")?.props.onClick?.();
+    expect(onBilt).toHaveBeenCalledTimes(1);
+    expect(onDemo).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables both buttons when busy", () => {
+    const tree = Landing(props({ busy: true }));
+    expect(findButton(tree, "Continue with Bilt")?.props.disabled).toBe(true);
+    expect(findButton(tree, "Try the demo account")?.props.disabled).toBe(true);
+  });
+
+  it("shows the error", () => {
+    const out = renderToStaticMarkup(<Landing {...props({ error: "The demo account is not available." })} />);
+    expect(out).toContain('role="alert"');
+    expect(out).toContain("The demo account is not available.");
   });
 });

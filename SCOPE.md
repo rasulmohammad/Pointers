@@ -25,7 +25,7 @@ Source of truth: `docs/DESIGN.md` ("Scope for the hackathon MVP"). If this file 
 - Uplift model trained on holdout data. Describe it as the production approach.
 - Whop checkout for merchant boosts.
 - Errand route planner and new-resident welcome walk.
-- Real Bilt member or transaction data, real payments or real offers.
+- Real payments or real offers. (Real Bilt member data is in scope since Dec 12: Sign in with Bilt and the Account page.)
 - Background location tracking (needs a native app).
 - Trained machine learning models beyond simple scoring.
 - Coverage outside Chelsea and the West Village.

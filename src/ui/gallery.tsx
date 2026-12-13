@@ -24,6 +24,69 @@ import { ReorderList } from "./ReorderList";
 import { Setup } from "./Setup";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "./states";
 import "./gallery.css";
+import { AccountScreen } from "../account/AccountScreen";
+import type { AccountView, AgentContext } from "../../lib/bilt/types";
+
+// Fake Bilt account for the AccountScreen section.
+const syncedAt = new Date(Date.now() - 4 * 60_000).toISOString();
+const merchants = ["Joe's Pizza", "Blue Bottle Coffee", "Whole Foods Market", "Equinox Chelsea", "Los Tacos No. 1", "Uber"];
+const accountView: AccountView = {
+  member_id: "demo",
+  name: "Sam Rivera",
+  email: "sam@example.com",
+  simulated: true,
+  synced_at: syncedAt,
+  sections: [
+    {
+      id: "points",
+      title: "Points and status",
+      items: [
+        { tool: "get_points_balance", section: "points", ok: true, data: { points: 48250, tier: "Gold", lifetime_points: 132000, next_tier: "Platinum", progress: { points_needed: 26000, ends_on: "2026-12-31" } }, error: null, fetched_at: syncedAt },
+      ],
+    },
+    {
+      id: "card",
+      title: "Bilt Card",
+      items: [
+        {
+          tool: "get_card_transactions",
+          section: "card",
+          ok: true,
+          data: {
+            transactions: Array.from({ length: 12 }, (_, i) => ({
+              id: `txn_${i}`,
+              merchant_name: merchants[i % merchants.length],
+              amount_cents: 1250 + i * 731,
+              posted_at: `2026-12-${String(12 - i).padStart(2, "0")}`,
+              category: i % 2 ? "Dining" : "Shopping",
+            })),
+          },
+          error: null,
+          fetched_at: syncedAt,
+        },
+        { tool: "get_card_statements", section: "card", ok: false, data: null, error: "Bilt did not answer in time.", fetched_at: syncedAt },
+      ],
+    },
+    {
+      id: "housing",
+      title: "Rent and housing",
+      items: [{ tool: "get_rent_status", section: "housing", ok: true, data: "Your December rent of $3,200 is paid.", error: null, fetched_at: syncedAt }],
+    },
+    {
+      id: "dining",
+      title: "Dining",
+      items: [
+        { tool: "list_dining_reservations", section: "dining", ok: true, data: [{ restaurant: "Via Carota", start_time: "2026-12-13T19:30:00-05:00", party_size: 2 }], error: null, fetched_at: syncedAt },
+      ],
+    },
+    { id: "travel", title: "Travel", items: [{ tool: "get_trips", section: "travel", ok: true, data: [], error: null, fetched_at: syncedAt }] },
+  ],
+};
+const accountContext: AgentContext = {
+  member: { id: "demo", name: "Sam Rivera", simulated: true },
+  synced_at: syncedAt,
+  data: { get_points_balance: { points: 48250, tier: "Gold" } },
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -179,6 +242,19 @@ function Gallery() {
           <Setup
             cards={fakeCards.map(({ id, name }) => ({ id, name }))}
             onStart={(result) => setLog(`Start ${JSON.stringify(result)}`)}
+          />
+        </Card>
+      </Section>
+
+      <Section title="AccountScreen">
+        <Card>
+          <AccountScreen
+            view={accountView}
+            context={accountContext}
+            onRefresh={act("Refresh account")}
+            refreshing={false}
+            onBack={act("Back")}
+            onLogOut={act("Log out")}
           />
         </Card>
       </Section>

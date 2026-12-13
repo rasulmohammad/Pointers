@@ -1,0 +1,279 @@
+/* Styles for src/account/AccountScreen.tsx. Use tokens only (docs/brand.md). */
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--host-badge-space);
+}
+
+.account__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-left: calc(-1 * var(--space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.account__back:active {
+  background: var(--color-surface-pressed);
+}
+
+.account__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.account__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+.account__name {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+
+.account__meta,
+.account__actions,
+.account__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.account__actions {
+  margin-top: var(--space-2);
+}
+
+.account__pill {
+  padding: var(--space-2) var(--space-4);
+}
+
+.account__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.account__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.account__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Top-level dropdowns are cards. */
+.account__section {
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.account__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  list-style: none;
+  cursor: pointer;
+}
+
+.account__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron at the end of each summary. It turns when the dropdown opens. */
+.account__summary::after {
+  content: "";
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+details[open] > .account__summary::after {
+  transform: rotate(225deg);
+}
+
+.account__summary-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account__summary--small {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: normal;
+}
+
+.account__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-5);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.account__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.account__tool,
+.account__nested {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.account__nested {
+  background: var(--color-bg);
+}
+
+.account__tool > .account__body,
+.account__nested > .account__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.account__pre {
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.account__list {
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.account__table,
+.account__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.account__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.account__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+
+.account__row + .account__row {
+  border-top: 1px solid var(--color-divider);
+}
+
+.account__row-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.account__row-title {
+  min-width: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.account__row-amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.account__row-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.account__dl {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.account__dl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.account__dl-row + .account__dl-row {
+  border-top: 1px solid var(--color-divider);
+}
+
+.account__dl-row dt {
+  color: var(--color-text-muted);
+}
+
+.account__dl-row dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
