@@ -1,6 +1,6 @@
 import { getDatabase } from "@netlify/database";
 import type { Member, Offer, OfferRule, Partner, Place, Visit } from "../contract";
-import type { BrainRepo, OfferWithRule } from "./repo";
+import { WEB_MEMBER_HOME, type BrainRepo, type OfferWithRule } from "./repo";
 
 // SQL version of the repo, on Netlify Database. Tables: netlify/database/migrations/0001_init.sql.
 // The driver may give timestamps as Date or text, and counts as text, so every row goes through a mapper.
@@ -81,6 +81,18 @@ export function createSqlRepo(): BrainRepo {
     },
     async setOptedIn(memberId, optedIn) {
       await sql`update member set opted_in_texts = ${optedIn} where id = ${memberId}`;
+    },
+    async upsertMemberOptIn(r) {
+      // One statement: clear this phone from other members, then insert or update this member.
+      const rows = await sql<Row>`with cleared as (
+                                    update member set phone = null, opted_in_texts = false
+                                    where phone = ${r.phone} and id <> ${r.member_id}
+                                  )
+                                  insert into member (id, home_lat, home_lng, linked_card_ids, opted_in_texts, phone, simulated)
+                                  values (${r.member_id}, ${WEB_MEMBER_HOME.lat}, ${WEB_MEMBER_HOME.lng}, '{}', ${r.opted_in_texts}, ${r.phone}, false)
+                                  on conflict (id) do update set phone = excluded.phone, opted_in_texts = excluded.opted_in_texts
+                                  returning id, home_lat, home_lng, linked_card_ids, opted_in_texts, phone, simulated`;
+      return member(rows[0]!);
     },
 
     async getPlace(id) {
