@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Member, Offer, OfferRule, Place } from "../contract";
+import type { Member, Offer, OfferRule, Partner, Place } from "../contract";
 import { MemoryRepo } from "../brain/repo";
 import type { BiltCheckout, CreateSessionInput, SessionState } from "./bilt";
-import { handleOrder, type OrderDeps } from "./order";
+import { expectedPoints, handleOrder, type OrderDeps } from "./order";
 
 const NOW = new Date("2026-12-13T08:00:00Z");
 const place: Place = {
@@ -43,7 +43,13 @@ class FakeBilt implements BiltCheckout {
 }
 
 function setup(o: Offer = offer()) {
-  const repo = new MemoryRepo({ members: [member], places: [place], rules: [rule], offers: [o] });
+  const repo = new MemoryRepo({
+    members: [member],
+    places: [place],
+    partners: [{ place_id: place.id, bilt_points_rate: 4 } as Partner],
+    rules: [rule],
+    offers: [o],
+  });
   const bilt = new FakeBilt();
   const deps: OrderDeps = { repo, bilt, now: () => NOW, origin: "https://site.test" };
   return { repo, bilt, deps };
@@ -54,7 +60,7 @@ describe("order: menu", () => {
     const { deps } = setup();
     const res = await handleOrder(deps, "GET", { offer: "o-abc" });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ placeName: expect.stringContaining("Rh Guesthouse"), realMenu: true, paid: false });
+    expect(res.body).toMatchObject({ placeName: expect.stringContaining("Rh Guesthouse"), realMenu: true, pointsRate: 4, paid: false });
     expect((res.body as { items: unknown[] }).items.length).toBeGreaterThan(2);
   });
   it("hides an unknown or old offer", async () => {
@@ -112,5 +118,13 @@ describe("order: confirm", () => {
     expect((await handleOrder(deps, "POST", { action: "confirm", offer: "o-abc", sessionId: "s1" })).body).toEqual({ paid: false });
     expect((await handleOrder(deps, "POST", { action: "confirm", offer: "o-abc", sessionId: "s2" })).body).toEqual({ paid: false });
     expect(repo.visits).toEqual([]);
+  });
+});
+
+describe("expected rewards", () => {
+  it("is the order total in dollars times the points rate, rounded down", () => {
+    expect(expectedPoints(10200, 4)).toBe(408);
+    expect(expectedPoints(3050, 1)).toBe(30);
+    expect(expectedPoints(5000, null)).toBe(0);
   });
 });

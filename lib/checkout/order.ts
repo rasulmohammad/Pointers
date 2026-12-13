@@ -23,6 +23,8 @@ export interface OrderMenuResponse {
   items: MenuItem[];
   /** True when the items and prices come from the restaurant's own menu. */
   realMenu: boolean;
+  /** The partner's Bilt points rate, for example 4 for 4x. Null when the place is not a partner. */
+  pointsRate: number | null;
   paid: boolean;
 }
 export interface OrderPayResponse {
@@ -42,6 +44,15 @@ export interface OrderResult {
 export const ORDER_LINK_HOURS = 24;
 const MAX_QUANTITY = 10;
 const PAID_STATUSES = new Set(["COMPLETED", "CAPTURED"]);
+
+/**
+ * Expected Bilt points for an order paid with Bilt: whole dollars times the partner rate.
+ * The same rule as the place cards (src/ui/points.ts). An estimate: Bilt decides the real points.
+ */
+export function expectedPoints(totalCents: number, pointsRate: number | null): number {
+  if (!pointsRate || totalCents <= 0) return 0;
+  return Math.floor(totalCents / 100) * pointsRate;
+}
 
 const fail = (status: number, error: string): OrderResult => ({ status, body: { error } });
 const visitId = (sessionId: string) => `v-bilt-${sessionId}`;
@@ -77,6 +88,7 @@ export async function handleOrder(deps: OrderDeps, method: string, input: Record
         address: place.address,
         items: menu,
         realMenu: REAL_MENU_PLACES.has(place.id),
+        pointsRate: (await deps.repo.getPartner(place.id))?.bilt_points_rate ?? null,
         paid: await alreadyPaid(deps, o),
       },
     };

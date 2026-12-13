@@ -2,9 +2,10 @@
 // The member picks items from a sample menu and pays on Bilt Checkout (staging, test cards only).
 
 import { useEffect, useMemo, useState } from "react";
-import type { OrderConfirmResponse, OrderMenuResponse, OrderPayResponse } from "../../lib/checkout/order";
+import { expectedPoints, type OrderConfirmResponse, type OrderMenuResponse, type OrderPayResponse } from "../../lib/checkout/order";
 import { Badge, Button, Card } from "../ui/components";
-import { formatUsd } from "../ui/format";
+import { formatRate, formatUsd } from "../ui/format";
+import { formatPoints } from "../ui/points";
 import { StateBox } from "../ui/states";
 import "./order.css";
 
@@ -81,6 +82,9 @@ export function OrderPage() {
         <StateBox title="Paid with Bilt. Your order is in.">
           <p className="ui-state__body">
             {phase.totalCents !== undefined ? `Total ${formatUsd(phase.totalCents)}. ` : ""}
+            {phase.totalCents !== undefined && menu.pointsRate
+              ? `About ${formatPoints(expectedPoints(phase.totalCents, menu.pointsRate))} Bilt points on the way. `
+              : ""}
             Show this page at the counter. {menu.address}
           </p>
         </StateBox>
@@ -151,6 +155,20 @@ export function OrderPage() {
           );
         })}
       </ul>
+
+      {menu.pointsRate ? (
+        <Card className="order__rewards">
+          <div>
+            <p className="order__name">Expected rewards</p>
+            <p className="order__price">
+              {formatRate(menu.pointsRate)} Bilt points on {total > 0 ? formatUsd(total) : "your order"}
+            </p>
+          </div>
+          <p className="order__points" aria-live="polite">
+            {formatPoints(expectedPoints(total, menu.pointsRate))} pts
+          </p>
+        </Card>
+      ) : null}
 
       {payError && (
         <StateBox tone="error" role="alert" title="Payment did not start">

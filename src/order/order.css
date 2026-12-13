@@ -78,3 +78,17 @@
   max-width: var(--content-max);
   margin: 0 auto;
 }
+.order__rewards {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-value-bg);
+}
+.order__points {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-value);
+  font-variant-numeric: tabular-nums;
+}
