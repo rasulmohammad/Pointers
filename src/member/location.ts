@@ -3,7 +3,8 @@
 // the recorder only subscribe to it. So a replay gives the same result as a live walk.
 // Positions stay on the phone. Never send them to the server.
 
-export type PositionSource = "live" | "replay";
+/** live: GPS. replay: demo mode. manual: the member picked a spot because location is off. */
+export type PositionSource = "live" | "replay" | "manual";
 
 export interface GeoPoint {
   lat: number;
@@ -55,6 +56,15 @@ export function onWalkStart(listener: () => void): () => void {
   return () => {
     walkListeners.delete(listener);
   };
+}
+
+/**
+ * Sets the position by hand, when location is off or not available.
+ * It starts a new walk, so there is no walking direction and no nudge.
+ */
+export function setManualPosition(lat: number, lng: number, now = Date.now()): void {
+  startWalk();
+  onPosition({ lat, lng, accuracy: 0, timestamp: now, source: "manual" });
 }
 
 /** Converts a browser position to a GeoPoint. */

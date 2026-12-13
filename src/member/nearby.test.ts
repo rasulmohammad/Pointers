@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakePlacesResponse } from "../../lib/fakes";
 import type { GeoPoint } from "./location";
-import { MAX_LIST_ROWS, computeNearby, pushHistory, toPlaceCardData, visibleRows } from "./nearby";
+import { MAX_LIST_ROWS, computeNearby, pushHistory, toPlaceCardData, visibleRows, whichPlaceChoices } from "./nearby";
 
 const { places, cards } = fakePlacesResponse;
 
@@ -85,5 +85,27 @@ describe("toPlaceCardData", () => {
     const { ranked } = computeNearby({ history: [at(40.7424, -74.0061, 0)], places, cards, linkedCardIds: ["c1"] });
     const nonPartner = ranked.find((r) => r.place.partner === null)!;
     expect(toPlaceCardData(nonPartner)).toMatchObject({ biltPointsRate: null, perk: null, confirmed: true });
+  });
+});
+
+describe("whichPlaceChoices", () => {
+  const ranked = computeNearby({ history: [at(40.7424, -74.0061, 0)], places, cards, linkedCardIds: ["c1"] }).ranked;
+  const here = (accuracy: number, source: GeoPoint["source"] = "live"): GeoPoint => ({ ...at(40.7424, -74.0061, 0), accuracy, source });
+
+  it("asks nothing when accuracy is 30 m or better", () => {
+    expect(whichPlaceChoices(ranked, here(30))).toEqual([]);
+  });
+
+  it("offers the nearest 2 or 3 open places when accuracy is worse than 30 m", () => {
+    const choices = whichPlaceChoices(ranked, here(200));
+    expect(choices.length).toBeGreaterThanOrEqual(2);
+    expect(choices.length).toBeLessThanOrEqual(3);
+    expect(choices[0].id).toBe("p1");
+    expect(choices.map((c) => c.distanceM)).toEqual([...choices.map((c) => c.distanceM)].sort((a, b) => a - b));
+  });
+
+  it("asks nothing for a replay or a manual spot", () => {
+    expect(whichPlaceChoices(ranked, here(200, "replay"))).toEqual([]);
+    expect(whichPlaceChoices(ranked, here(200, "manual"))).toEqual([]);
   });
 });

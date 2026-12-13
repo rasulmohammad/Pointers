@@ -28,8 +28,11 @@ export function useLiveLocation(): LiveLocation {
       subscribe((point) => {
         setPosition(point);
         setUpdates((n) => n + 1);
-        setStatus("live");
-        setError(null);
+        // Only real GPS makes the status "live". Replay and manual spots keep the status as it is.
+        if (point.source === "live") {
+          setStatus("live");
+          setError(null);
+        }
       }),
     [],
   );

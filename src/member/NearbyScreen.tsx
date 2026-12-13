@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
+import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
 import { DemoControls } from "./DemoControls";
+import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
+import { LOW_ACCURACY_METRES, visibleRows, whichPlaceChoices } from "./nearby";
 import { nudgeWhere } from "./nudges";
-import { visibleRows } from "./nearby";
 import type { StoredSetup } from "./setupStore";
+import { QUICK_PICKS, findSpot } from "./spots";
 import type { LiveLocation } from "./useLiveLocation";
 import { useNearby } from "./useNearby";
 import { useNudges } from "./useNudges";
@@ -21,9 +24,16 @@ interface NearbyScreenProps {
   onChangeCards: () => void;
 }
 
+const scrollToRow = (id: string) =>
+  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "center" });
+
 export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [manualSpot, setManualSpot] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMiss, setSearchMiss] = useState<string | null>(null);
+  const [whichPlaceOff, setWhichPlaceOff] = useState(false);
   const data = places.status === "ready" ? places.data : null;
 
   const { ranked, hasPosition, here } = useNearby({
@@ -34,13 +44,14 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
 
   const { nudge, close, dontAskHere } = useNudges({ ranked, here });
 
-  const showMe = () => {
-    if (!nudge) return;
-    const id = nudge.place.place.id;
-    setSelectedId(id);
-    close();
-    document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
+  const { status, position, error, updates, start } = location;
+
+  // A live GPS point replaces a manual spot.
+  useEffect(() => {
+    if (here?.source === "live") setManualSpot(null);
+    // Ask "Are you at X or Y?" again only after accuracy was good once.
+    if (here && here.accuracy <= LOW_ACCURACY_METRES) setWhichPlaceOff(false);
+  }, [here]);
 
   const rows = useMemo(() => visibleRows(ranked, showClosed), [ranked, showClosed]);
   const pins = useMemo<MapPlace[]>(
@@ -54,9 +65,51 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
       })),
     [rows],
   );
+  const choices = useMemo(() => (whichPlaceOff ? [] : whichPlaceChoices(ranked, here)), [ranked, here, whichPlaceOff]);
+  const hasClosed = ranked.some((r) => r.open === false);
 
-  const { status, position, error, updates, start } = location;
+  // Location is denied, not available, or turned off in setup.
+  const locationProblem: "denied" | "unavailable" | null =
+    error?.kind === "denied"
+      ? "denied"
+      : status === "error"
+        ? "unavailable"
+        : !setup.optIns.location && status === "idle"
+          ? "denied"
+          : null;
+  const showSearch = searchOpen || (locationProblem !== null && !manualSpot);
+  const showStart = status !== "live" && status !== "asking" && error?.kind !== "denied";
   const waitingForFirstFix = status === "asking" || (status === "live" && !hasPosition);
+
+  // Starting GPS begins a new walk, which clears the manual spot's position. Clear the spot too,
+  // so a denial shows the search box again instead of an empty screen.
+  const startLive = () => {
+    setManualSpot(null);
+    setSearchOpen(false);
+    setSearchMiss(null);
+    start();
+  };
+
+  const onSearch = (query: string) => {
+    const spot = findSpot(query, data?.places ?? EMPTY);
+    if (!spot) {
+      setSearchMiss(query);
+      return;
+    }
+    setSearchMiss(null);
+    setSearchOpen(false);
+    location.stop();
+    setManualSpot(spot.name);
+    setManualPosition(spot.lat, spot.lng);
+  };
+
+  const showMe = () => {
+    if (!nudge) return;
+    const id = nudge.place.place.id;
+    setSelectedId(id);
+    close();
+    scrollToRow(id);
+  };
 
   return (
     <main className="member">
@@ -65,40 +118,82 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
       </div>
 
       <section className="member__body">
-        {status !== "live" && (
+        {status === "asking" && (
+          <Button block disabled>
+            Finding you…
+          </Button>
+        )}
+
+        {showSearch && (
           <>
-            <Button block onClick={start} disabled={status === "asking"}>
-              {status === "asking" ? "Finding you…" : "Show rewards near me"}
-            </Button>
-            {status === "idle" && <p className="member__message">Your route never leaves your phone.</p>}
+            <LocationFallback
+              reason={locationProblem ?? "denied"}
+              suggestions={QUICK_PICKS}
+              onSearch={onSearch}
+              onRetry={locationProblem === "unavailable" ? startLive : undefined}
+            />
+            {searchMiss && (
+              <p className="member__message" role="status">
+                We do not know “{searchMiss}” yet. Try a street or a place in Chelsea or the West Village.
+              </p>
+            )}
           </>
         )}
 
-        {error && (
-          <p role="alert" className="member__error">
+        {showStart && (
+          <>
+            <Button
+              block
+              variant={manualSpot || locationProblem ? "secondary" : "primary"}
+              onClick={startLive}
+            >
+              {manualSpot || locationProblem ? "Use my location instead" : "Show rewards near me"}
+            </Button>
+            {status === "idle" && !manualSpot && !locationProblem && (
+              <p className="member__message">Your route never leaves your phone.</p>
+            )}
+          </>
+        )}
+
+        {manualSpot && !searchOpen && (
+          <div className="member__spot">
+            <p className="member__message">Showing rewards near {manualSpot}.</p>
+            <Button variant="ghost" onClick={() => setSearchOpen(true)}>
+              Change place
+            </Button>
+          </div>
+        )}
+
+        {error?.kind === "timeout" && status === "live" && (
+          <p role="status" className="member__message">
             {error.message}
           </p>
         )}
 
-        {position && (
+        {position && position.source !== "manual" && (
           <p className="member__status" aria-live="polite">
             Accuracy about {Math.round(position.accuracy)} m · {updates} updates
           </p>
         )}
 
+        {choices.length > 0 && (
+          <WhichPlace
+            options={choices}
+            onPick={(id) => {
+              setSelectedId(id);
+              setWhichPlaceOff(true);
+              scrollToRow(id);
+            }}
+            onNeither={() => setWhichPlaceOff(true)}
+          />
+        )}
+
         {places.status === "error" ? (
-          <>
-            <p role="alert" className="member__error">
-              {places.message}
-            </p>
-            <Button variant="secondary" block onClick={places.retry}>
-              Try again
-            </Button>
-          </>
+          <LoadError message={places.message} onRetry={places.retry} />
         ) : places.status === "loading" || waitingForFirstFix ? (
           <PlaceListSkeleton rows={3} />
-        ) : hasPosition && rows.length === 0 ? (
-          <p className="member__message">Nothing worth stopping for right now. Enjoy the walk.</p>
+        ) : !hasPosition ? null : rows.length === 0 ? (
+          <NothingNearby onShowClosed={hasClosed && !showClosed ? () => setShowClosed(true) : undefined} />
         ) : (
           <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
         )}

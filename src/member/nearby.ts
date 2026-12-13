@@ -10,6 +10,9 @@ import type { GeoPoint } from "./location";
 // How many places the list shows. Guess: more than 20 rows is too many while walking.
 export const MAX_LIST_ROWS = 20;
 
+// DESIGN.md: when GPS accuracy is worse than about 30 m, ask instead of guessing.
+export const LOW_ACCURACY_METRES = 30;
+
 // The heading uses the last 3 positions.
 export const HISTORY_LENGTH = 3;
 
@@ -72,4 +75,24 @@ export function toPlaceCardData(r: RankedPlace): PlaceCardData {
     confirmed: partner ? partner.confirmed : true,
     simulated: r.place.source === "fake",
   };
+}
+
+export interface WhichPlaceChoice {
+  id: string;
+  name: string;
+  distanceM: number;
+}
+
+/**
+ * The 2 or 3 places to ask about when live GPS is not sure ("Are you at X or Y?").
+ * Empty when accuracy is good, the position is not live GPS, or fewer than 2 open places are in reach.
+ */
+export function whichPlaceChoices(ranked: readonly RankedPlace[], here: GeoPoint | null): WhichPlaceChoice[] {
+  if (!here || here.source !== "live" || here.accuracy <= LOW_ACCURACY_METRES) return [];
+  const inReach = ranked
+    .filter((r) => r.open !== false && r.distanceMetres <= here.accuracy)
+    .sort((a, b) => a.distanceMetres - b.distanceMetres)
+    .slice(0, 3);
+  if (inReach.length < 2) return [];
+  return inReach.map((r) => ({ id: r.place.id, name: r.place.name, distanceM: r.distanceMetres }));
 }

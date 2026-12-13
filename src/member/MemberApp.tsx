@@ -1,6 +1,7 @@
 import "../styles/tokens.css";
 import { useState } from "react";
-import { Button, PlaceListSkeleton } from "../ui/components";
+import { PlaceListSkeleton } from "../ui/components";
+import { LoadError } from "../ui/states";
 import { Setup } from "../ui/Setup";
 import type { SetupResult } from "../ui/setup-logic";
 import { NearbyScreen } from "./NearbyScreen";
@@ -28,14 +29,7 @@ export function MemberApp() {
           {places.status === "ready" ? (
             <Setup cards={places.data.cards.map((c) => ({ id: c.id, name: c.name }))} onStart={onStart} />
           ) : places.status === "error" ? (
-            <>
-              <p role="alert" className="member__error">
-                {places.message}
-              </p>
-              <Button variant="secondary" block onClick={places.retry}>
-                Try again
-              </Button>
-            </>
+            <LoadError message={places.message} onRetry={places.retry} />
           ) : (
             <PlaceListSkeleton rows={3} />
           )}

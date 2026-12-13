@@ -279,6 +279,20 @@ Test on your end: before the filmed walk, open "Demo mode" and delete the old ro
 - The accuracy circle looks very large when the member zooms in. It now has a lighter fill.
 - Request for Rasul (Netlify settings): the "Powered by Netlify" badge covers the "Don't ask here" button in the pop-up.
 
+### Sat Dec 12, task 6: edge states
+
+- Uses Nikita's `LocationFallback`, `WhichPlace`, `NothingNearby`, `LoadError` and `ReorderList` (rows glide when the order changes).
+- Location off in setup, or denied: a search box with quick picks. The search runs on the phone against a fixed list of 9 spots (`spots.ts`) and the loaded place names. No geocoding service.
+- A picked spot is a "manual" position: no walking direction, no nudge, not recorded. "Change place" and "Use my location instead" are shown.
+- Location denied: the start button is hidden, because Safari does not ask again.
+- Location unavailable: search box plus "Try location again".
+- Live accuracy worse than 30 m: "Are you at X or Y?" with the 2 or 3 nearest open places within the accuracy radius. A pick highlights the place. It asks again only after accuracy was good once.
+- Nothing open nearby: `NothingNearby`, with "Show closed places too" when closed places exist.
+- Bug fixed during the test: "Use my location" after a manual spot, then a denial, left an empty screen.
+- Browser test (375 px): location off, search miss ("Times Square"), search hit ("bleecker street"), quick pick, denied, low accuracy 120 m, pick, ask again.
+
+Test on your end: in Safari settings, deny location for the site. Open the app. Search "Chelsea Market". The list shows.
+
 ### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.
