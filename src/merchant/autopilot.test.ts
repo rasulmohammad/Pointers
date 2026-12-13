@@ -66,14 +66,14 @@ describe("autopilot", () => {
 
   it("member messages name no one and carry only a group count", () => {
     for (const m of runAutopilot(base).messages) {
-      expect(Object.keys(m).sort()).toEqual(["audience", "hour", "id", "recipients", "text"]);
+      expect(Object.keys(m).sort()).toEqual(["audience", "groups", "hour", "id", "recipients", "text"]);
     }
   });
 
   it("the ladder keeps points within the limit and the rule is valid", () => {
     const steps = ladder(DEFAULT_LIMITS, fakeInventory, base.traffic, 15);
     expect(steps.map((s) => s.offer_value)).toContain("Free burrata starter");
-    const rule = boostRule("p1", { level: 0, offer: steps[0], startedHour: 14 }, DEFAULT_LIMITS);
+    const rule = boostRule("p1", { offer: steps[0], audience: ["nearby_slow_hour"], startedHour: 14 }, DEFAULT_LIMITS);
     expect(rule.hours).toEqual({ open: "14:00", close: "18:00" });
   });
 });

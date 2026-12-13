@@ -4,7 +4,10 @@
 import type { ReactNode } from "react";
 import { Badge, Button, Card, SimulatedBadge, Toggle } from "../ui/components";
 import { formatUsd } from "../ui/format";
-import type { AutopilotDay, AutopilotLimits, LogKind } from "./autopilot";
+import type { AutopilotDay, AutopilotLimits, DecidedBy, LogKind } from "./autopilot";
+
+/** Who decides each hour. live: Gemini now. recorded: a saved Gemini run. off: no AI on this server. */
+export type AgentMode = "live" | "recorded" | "off" | "checking" | "rules";
 import { clockLabel } from "./labels";
 
 export interface AutopilotPanelProps {
@@ -21,6 +24,43 @@ export interface AutopilotPanelProps {
   onPlay: () => void;
   /** Hours the restaurant is open, for the hour pickers. */
   hours: number[];
+  mode: AgentMode;
+  decider: "ai" | "rules";
+  onDecider: (d: "ai" | "rules") => void;
+  model: string;
+  recordedAt: string | null;
+  /** The hour the agent is asking Gemini about, or null. */
+  asking: number | null;
+  /** Google refused the Gemini key during this session. */
+  keyRefused?: boolean;
+}
+
+const BY: Record<DecidedBy, { label: string; tone: "info" | "warning" | "neutral" }> = {
+  ai: { label: "AI agent", tone: "info" },
+  "recorded-ai": { label: "AI agent, recorded", tone: "info" },
+  rules: { label: "Rules", tone: "neutral" },
+  "rules-fallback": { label: "Rules stepped in", tone: "warning" },
+};
+
+const whenText = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
+function modeText(mode: AgentMode, model: string, recordedAt: string | null, keyRefused: boolean): string {
+  if (keyRefused && mode === "recorded")
+    return `Google refused the Gemini key, so this is a recorded Gemini run from ${recordedAt ? whenText(recordedAt) : "earlier"}. Check GEMINI_API_KEY. Your limits still check every move.`;
+  if (keyRefused && mode === "off") return "Google refused the Gemini key, so fixed rules decide. Check GEMINI_API_KEY.";
+  switch (mode) {
+    case "live":
+      return `Gemini${model ? ` (${model})` : ""} decides each hour. Your limits check every move before it runs.`;
+    case "recorded":
+      return `A recorded Gemini run from ${recordedAt ? whenText(recordedAt) : "earlier"}. The live AI agent is off on this server. Your limits still check every move.`;
+    case "off":
+      return "The AI agent is off on this server (no Gemini key), so fixed rules decide.";
+    case "checking":
+      return "Checking the AI agent…";
+    case "rules":
+      return "Fixed rules decide each hour.";
+  }
 }
 
 const hourLabel = (h: number) => clockLabel(`${String(Math.min(23, h)).padStart(2, "0")}:00`);
@@ -28,7 +68,9 @@ const hourLabel = (h: number) => clockLabel(`${String(Math.min(23, h)).padStart(
 const KIND: Record<LogKind, { label: string; tone: "info" | "success" | "warning" | "neutral" }> = {
   start: { label: "Started", tone: "info" },
   raise: { label: "Raised", tone: "warning" },
+  lower: { label: "Lowered", tone: "neutral" },
   hold: { label: "Kept", tone: "neutral" },
+  wait: { label: "Waited", tone: "neutral" },
   stop: { label: "Stopped", tone: "success" },
   lesson: { label: "Learned", tone: "neutral" },
 };
@@ -45,7 +87,25 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function AutopilotPanel({ on, onToggle, limits, onLimits, day, undone, onUndo, playing, onPlay, hours }: AutopilotPanelProps) {
+export function AutopilotPanel({
+  on,
+  onToggle,
+  limits,
+  onLimits,
+  day,
+  undone,
+  onUndo,
+  playing,
+  onPlay,
+  hours,
+  mode,
+  decider,
+  onDecider,
+  model,
+  recordedAt,
+  asking,
+  keyRefused = false,
+}: AutopilotPanelProps) {
   const set = <K extends keyof AutopilotLimits>(k: K, v: AutopilotLimits[K]) => onLimits({ ...limits, [k]: v });
   const memberTexts = day?.messages.filter((m) => m.audience === "members") ?? [];
   const ownerTexts = day?.messages.filter((m) => m.audience === "owner") ?? [];
@@ -62,6 +122,17 @@ export function AutopilotPanel({ on, onToggle, limits, onLimits, day, undone, on
           checked={on}
           onChange={onToggle}
         />
+      </div>
+
+      <div className="m-decider">
+        <div className="m-decider__switch" role="radiogroup" aria-label="Who decides">
+          {(["ai", "rules"] as const).map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={decider === d} className="m-decider__opt" onClick={() => onDecider(d)}>
+              {d === "ai" ? "AI agent" : "Rules"}
+            </button>
+          ))}
+        </div>
+        <p className="m-muted m-decider__text">{modeText(mode, model, recordedAt, keyRefused)}</p>
       </div>
 
       <div className="m-limits" aria-label="Autopilot limits">
@@ -111,7 +182,9 @@ export function AutopilotPanel({ on, onToggle, limits, onLimits, day, undone, on
         <>
           <div className="m-autopilot__status" role="status">
             <div>
-              {undone ? (
+              {asking !== null ? (
+                <strong className="m-asking">Asking Gemini about {hourLabel(asking)}…</strong>
+              ) : undone ? (
                 <strong>Stopped for today. You replied UNDO.</strong>
               ) : day.active ? (
                 <strong>
@@ -151,7 +224,15 @@ export function AutopilotPanel({ on, onToggle, limits, onLimits, day, undone, on
                     <li key={l.key} className="m-log__row">
                       <span className="m-log__time m-muted">{hourLabel(l.hour)}</span>
                       <Badge tone={KIND[l.kind].tone}>{KIND[l.kind].label}</Badge>
-                      <span>{l.text}</span>
+                      <span>
+                        {l.text}
+                        {l.kind !== "lesson" && (
+                          <span className="m-log__by">
+                            <Badge tone={BY[l.by].tone}>{BY[l.by].label}</Badge>
+                            {l.note && <span className="m-muted"> {l.note}</span>}
+                          </span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -167,10 +248,12 @@ export function AutopilotPanel({ on, onToggle, limits, onLimits, day, undone, on
               ) : (
                 <div className="m-texts">
                   <div>
-                    <p className="m-texts__to">To members nearby · {memberTexts[0]?.recipients ?? 0} people, no names</p>
+                    <p className="m-texts__to">To past customers who opted in · no names</p>
                     {[...memberTexts].reverse().map((m) => (
                       <p key={m.id} className="m-bubble">
-                        <span className="m-bubble__time">{hourLabel(m.hour)}</span>
+                        <span className="m-bubble__time">
+                          {hourLabel(m.hour)} · {m.groups.join(" and ")} · {m.recipients} people
+                        </span>
                         {m.text}
                       </p>
                     ))}
