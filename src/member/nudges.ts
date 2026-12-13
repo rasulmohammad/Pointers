@@ -12,8 +12,9 @@ export const VISIT_RADIUS_METRES = 25;
 export const VISIT_DWELL_MS = 120_000;
 
 // A text needs a stay within this distance of a partner, for this long.
-// The 400 m pop-up shows on the phone only. Only this rule sends "near_partner" to the server.
-export const TEXT_RADIUS_METRES = 60;
+// Only this rule sends "near_partner" to the server.
+// ASSUMPTION: 200 m (was 60 m) so the team can test Photon texts from indoors.
+export const TEXT_RADIUS_METRES = 200;
 export const TEXT_DWELL_MS = 60_000;
 
 /**
@@ -66,7 +67,9 @@ export const initialVisitState: VisitState = { placeId: null, since: 0 };
 /**
  * Feeds one position. Returns the next state and the place id of a new stay, or null.
  * Walking past does not count: the member must stay within radiusMetres of the same partner for dwellMs.
- * The defaults are the visit rule. The text rule passes TEXT_RADIUS_METRES and TEXT_DWELL_MS.
+ * The defaults are the visit rule. The text rule passes TEXT_RADIUS_METRES, TEXT_DWELL_MS and sticky.
+ * Sticky: keep the current partner while it is within radiusMetres, even if another partner gets closer.
+ * This stops GPS drift between two partners at almost the same distance from resetting the timer.
  */
 export function stepVisit(
   state: VisitState,
@@ -75,10 +78,15 @@ export function stepVisit(
   reported: ReadonlySet<string>,
   radiusMetres = VISIT_RADIUS_METRES,
   dwellMs = VISIT_DWELL_MS,
+  sticky = false,
 ): { state: VisitState; visited: string | null } {
   let nearest: RankedPlace | null = null;
   for (const r of ranked) {
     if (!r.place.partner || r.distanceMetres > radiusMetres) continue;
+    if (sticky && r.place.id === state.placeId) {
+      nearest = r;
+      break;
+    }
     if (!nearest || r.distanceMetres < nearest.distanceMetres) nearest = r;
   }
 
