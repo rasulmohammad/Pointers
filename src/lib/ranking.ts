@@ -14,6 +14,8 @@ import { isAhead, walkingDistance, type LatLng } from "./geo";
 // Guess: rough Manhattan averages for one person. Replace with member history when it exists.
 export const S_HAT_CENTS_BY_CUISINE: Readonly<Record<string, number>> = {
   American: 3000,
+  "New American": 4000,
+  Greek: 3000,
   Italian: 3500,
   Pizza: 1500,
   Chinese: 2000,
@@ -36,8 +38,9 @@ export const S_HAT_CENTS_BY_CUISINE: Readonly<Record<string, number>> = {
 // ASSUMPTION: typical spend when the cuisine is unknown or not in the table.
 export const DEFAULT_S_HAT_CENTS = 2500;
 
-// ASSUMPTION: value of one point, in cents (DESIGN.md open question). Guess: 1.5 cents.
-export const V_POINT_CENTS = 1.5;
+// ASSUMPTION: value of one point, in cents. Bilt publishes no value. Third-party
+// estimates are about 2 cents (The Points Guy 2.2, Award Travel Finder 2.1, UpgradedPoints 2.0).
+export const V_POINT_CENTS = 2;
 
 // Distance scale d0 from DESIGN.md: about 300 m.
 export const D0_METRES = 300;
@@ -48,8 +51,9 @@ export const NEARBY_RADIUS_METRES = 400;
 // Bonus for a place ahead of the walker: rank is multiplied by (1 + AHEAD_BONUS).
 export const AHEAD_BONUS = 0.5;
 
-// ASSUMPTION: a nudge needs at least this value, in cents. Guess: $3.
-export const NUDGE_THRESHOLD_CENTS = 300;
+// ASSUMPTION: a nudge needs at least this value, in cents. Guess: $4.
+// With a 4x dining card, 7 of the 11 real partners pass.
+export const NUDGE_THRESHOLD_CENTS = 400;
 
 // Restaurants earn the card's dining rate.
 const CATEGORY: SpendCategory = "dining";

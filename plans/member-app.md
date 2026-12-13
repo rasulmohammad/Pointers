@@ -226,14 +226,14 @@ Start here in a new session.
 
 ### Open decisions for Diana (recommendation first)
 
-1. Point value and nudge threshold. Recommend: keep 1.5 cents and $3. With a 4x dining card, 6 of 11 real partners pass $3 (St. Tropez $6.00, Cappone's $4.20, La Devozione $4.20, Le B $3.75, Serafina $3.15, Stafili $3.00). At 2 cents, 7 of 11 pass. Without a card, only St. Tropez passes. Link the 4x demo card for the filmed walk. Ask Bilt staff for a point value.
+1. Decided: 2 cents and $4 (see "Point value research" under Progress). Old note: keep 1.5 cents and $3. With a 4x dining card, 7 of 11 real partners pass $3 (St. Tropez $6.00, Cappone's $4.20, La Devozione $4.20, Le B $3.75, Stafili $3.60, Serafina $3.15, RH Guesthouse $3.00). At 2 cents, more pass. Without a card, only St. Tropez passes. Link the 4x demo card for the filmed walk. Ask Bilt staff for a point value.
 2. List order. Recommend: keep the design formula. Sorting strictly by dollars removes most re-sorting while walking, because a place value does not change with position. Option: add a line "Sorted by value and how close it is" (about 5 minutes).
 3. Unknown hours. Recommend: keep "count as open" and ask Rasul to add hours for the 11 partners. Counting them as closed hides every real place.
 
 ### Next steps
 
 - Diana: film the walk before 9 p.m. (Demo mode: delete route, walk, export). Recheck map colors on the iPhone (close the tab, reopen).
-- Code, small: add "New American" and "Greek" to `S_HAT_CENTS_BY_CUISINE` in `src/lib/ranking.ts` (they fall back to $25 now).
+- Done (Sat 8:10 p.m.): "New American" ($40) and "Greek" ($30) are in `S_HAT_CENTS_BY_CUISINE`. Guess: rough Manhattan averages. Stafili goes from $3.00 to $3.60. RH Guesthouse goes from $1.88 to $3.00 and now passes the nudge threshold.
 - Code, after decisions: the list-order line, if approved.
 - Stretch before the 1 a.m. freeze: daily nudge limit (default 3) first, then walk mode, then dollars or points.
 
@@ -322,6 +322,24 @@ Test on your end: before the filmed walk, open "Demo mode" and delete the old ro
 - Browser test (375 px): location off, search miss ("Times Square"), search hit ("bleecker street"), quick pick, denied, low accuracy 120 m, pick, ask again.
 
 Test on your end: in Safari settings, deny location for the site. Open the app. Search "Chelsea Market". The list shows.
+
+### Sat Dec 12, 8:10 p.m., cuisine spend
+
+- Added "New American" ($40) and "Greek" ($30) to `S_HAT_CENTS_BY_CUISINE`. `npm run check` passes (202 tests).
+- Issue #3 (Nikita's file request) is done in task 6. It can be closed.
+
+Test on your end: link the 4x demo card. Stand near Stafili Wine Cafe. Its value shows $3.60.
+
+### Sat Dec 12, point value research
+
+- Third-party sources value a Bilt point at about 2 cents (The Points Guy 2.2, Award Travel Finder 2.1, UpgradedPoints 2.0). Bilt publishes no official value.
+- Bilt's help center says partner restaurants give 1x to 3x. A Bilt Mastercard promotion gives 10x in NY, NJ and CT.
+- Rasul confirmed that the 1x to 10x partner rate limit is fine. The 4x rates stay.
+- Decided by Diana: 2 cents for each point and a $4 nudge threshold. Both give a pop-up at the same 7 partners as 1.5 cents and $3.
+- Done: `V_POINT_CENTS = 2`, `NUDGE_THRESHOLD_CENTS = 400`. Two hand-checked tests updated ($10.20 and $12.70). `npm run check` passes (202 tests).
+- Browser (location off, Chelsea Market, 4x card): Ruby's Kitchen (fake) shows $10.20. No console errors.
+
+Test on your end: pick the Demo Dining Card. Search "Chelsea Market". Ruby's Kitchen shows $10.20.
 
 ### File requests (send to Rasul, both done in PR #1)
 

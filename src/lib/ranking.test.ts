@@ -54,14 +54,14 @@ const cards: Card[] = fakeCards;
 
 describe("value", () => {
   it("matches the formula by hand", () => {
-    // American: s_hat = $30. Bilt 3x + card 4x = 7 points per dollar. 30 * 7 * 1.5 = 315 cents. Plus perk 600.
+    // American: s_hat = $30. Bilt 3x + card 4x = 7 points per dollar. 30 * 7 * 2 = 420 cents. Plus perk 600.
     const value = placeValueCents(place("a", 40.74, -74.0), 4);
     expect(value).toBeCloseTo(30 * 7 * V_POINT_CENTS + 600);
-    expect(value).toBeCloseTo(915);
+    expect(value).toBeCloseTo(1020);
   });
 
   it("adds an offer", () => {
-    expect(placeValueCents(place("a", 40.74, -74.0), 4, 250)).toBeCloseTo(1165);
+    expect(placeValueCents(place("a", 40.74, -74.0), 4, 250)).toBeCloseTo(1270);
   });
 
   it("gives no Bilt points or perk to a place that is not a partner", () => {
