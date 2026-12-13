@@ -20,6 +20,7 @@ Source of truth: `docs/DESIGN.md` ("Scope for the hackathon MVP"). If this file 
 - AI-written nudge messages and suggestion reasons through Netlify AI Gateway.
 - Dollar value instead of points.
 - Walk mode toggle and daily notification limit.
+- Order ahead from the YES text, paid with Bilt Checkout staging (approved by Rasul, Dec 13). Plan: `plans/order-ahead.md`.
 
 ## Out of scope (do not build, even if easy)
 - Uplift model trained on holdout data. Describe it as the production approach.

@@ -30,7 +30,7 @@ export interface ReplyInput {
   kind: ReplyKind;
   optedIn: boolean;
   /** The latest offer sent by text that is still open. Null when none. */
-  openOffer: { placeName: string; address: string; lat: number; lng: number; offerText: string; points?: boolean } | null;
+  openOffer: { placeName: string; address: string; lat: number; lng: number; offerText: string; points?: boolean; orderUrl?: string } | null;
 }
 
 export interface ReplyResult {
@@ -68,12 +68,13 @@ export function applyReply(i: ReplyInput): ReplyResult {
     }
     const o = i.openOffer;
     const link = `https://maps.apple.com/?daddr=${o.lat},${o.lng}&dirflg=w`;
+    // Points come from paying with Bilt. A merchant offer comes from showing the text.
+    const base = o.points
+      ? `${o.placeName}, ${o.address}. Walking directions: ${link} Pay with your Bilt card to earn ${o.offerText}.`
+      : `${o.placeName}, ${o.address}. Walking directions: ${link} Show this text for ${o.offerText}.`;
     return {
       action: "directions",
-      // Points come from paying with Bilt. A merchant offer comes from showing the text.
-      replyText: o.points
-        ? `${o.placeName}, ${o.address}. Walking directions: ${link} Pay with your Bilt card to earn ${o.offerText}.`
-        : `${o.placeName}, ${o.address}. Walking directions: ${link} Show this text for ${o.offerText}.`,
+      replyText: o.orderUrl ? `${base} Order ahead and pay with Bilt: ${o.orderUrl}` : base,
     };
   }
   return { action: "help", replyText: HELP_TEXT };

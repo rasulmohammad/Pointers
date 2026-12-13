@@ -190,6 +190,17 @@ export function createSqlRepo(): BrainRepo {
     async markRedeemed(offerId, atIso, spendCents) {
       await sql`update offer set redeemed_at = ${atIso}, spend_cents = ${spendCents} where id = ${offerId}`;
     },
+    async getOffer(offerId) {
+      const rows = await sql<Row>`
+        select o.id, o.rule_id, o.member_id, o.sent_at, o.channel, o.redeemed_at, o.spend_cents, o.simulated,
+               r.id as r_id, r.merchant_id as r_merchant_id, r.target_group as r_target_group,
+               r.offer_type as r_offer_type, r.offer_value as r_offer_value,
+               r.offer_cost_cents as r_offer_cost_cents, r.hours as r_hours, r.daily_limit as r_daily_limit,
+               r.status as r_status, r.created_at as r_created_at
+        from offer o join offer_rule r on r.id = o.rule_id
+        where o.id = ${offerId}`;
+      return rows[0] ? offerWithRule(rows[0]) : null;
+    },
     async listMerchantOffers(merchantId) {
       const rows = await sql<Row>`
         select o.id, o.rule_id, o.member_id, o.sent_at, o.channel, o.redeemed_at, o.spend_cents, o.simulated,

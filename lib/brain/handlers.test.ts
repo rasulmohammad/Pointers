@@ -270,6 +270,30 @@ describe("handleInboundText", () => {
     expect(sender.sent[0]!.text).toContain("maps.apple.com");
     expect(sender.sent[0]!.text).toContain("a free dessert");
   });
+  it("YES adds an order-ahead link when the site URL is known", async () => {
+    const { deps, sender, repo } = setup();
+    deps.env = { URL: "https://site.test" };
+    await handleEvent(deps, ev());
+    sender.sent.length = 0;
+    await handleInboundText(deps, msg("Y"));
+    const offerId = repo.offers[repo.offers.length - 1]!.id;
+    expect(sender.sent[0]!.text).toContain(`https://site.test/order?offer=${offerId}`);
+  });
+  it("YES leaves out the link when ORDER_AHEAD is false", async () => {
+    const { deps, sender } = setup();
+    deps.env = { URL: "https://site.test", ORDER_AHEAD: "false" };
+    await handleEvent(deps, ev());
+    sender.sent.length = 0;
+    await handleInboundText(deps, msg("Y"));
+    expect(sender.sent[0]!.text).not.toContain("/order");
+  });
+  it("YES still gives directions after the stay marked the offer used", async () => {
+    const { deps, sender, repo } = setup();
+    await handleEvent(deps, ev());
+    repo.offers[repo.offers.length - 1]!.redeemed_at = NOW.toISOString();
+    sender.sent.length = 0;
+    expect(((await handleInboundText(deps, msg("yes"))).body as { action: string }).action).toBe("directions");
+  });
   it("YES with no open offer says so", async () => {
     const { deps, sender } = setup();
     expect(((await handleInboundText(deps, msg("yes"))).body as { action: string }).action).toBe("no_open_offer");
