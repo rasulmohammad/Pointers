@@ -19,6 +19,7 @@ import {
 import { fakeCards } from "../../lib/fakes";
 import { nearbyPlaces, nudge, placeOfferUsedUp, placeWithOffer } from "./fixtures";
 import type { PlaceCardData } from "./components";
+import { LocationMark } from "./LocationMark";
 import { ReorderList } from "./ReorderList";
 import { Setup } from "./Setup";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "./states";
@@ -122,6 +123,14 @@ function Gallery() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Location mark (you are here)">
+        <div className="gallery__map">
+          <LocationMark />
+          <LocationMark variant="dot" />
+        </div>
+        <p className="gallery__log">Brand mark, then the neutral fallback. Shown on a map-like background.</p>
       </Section>
 
       <Section title="Re-ordering while walking">

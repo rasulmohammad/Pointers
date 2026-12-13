@@ -634,3 +634,73 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- LocationMark: the member's own position ---------- */
+
+/* The Leaflet divIcon box. No default white square. */
+.ui-locmark-icon {
+  display: inline-block;
+  position: relative;
+  background: none;
+  border: 0;
+}
+
+.ui-locmark {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.ui-locmark__badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-bg);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.ui-locmark--dot .ui-locmark__badge {
+  inset: 6px;
+  border-radius: var(--radius-pill);
+}
+
+.ui-locmark__svg {
+  width: 78%;
+  height: 78%;
+}
+
+/* A soft ring that grows and fades, so the eye finds "me" first. */
+.ui-locmark__pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  opacity: 0.18;
+  animation: ui-locmark-pulse 2s var(--ease-out) infinite;
+}
+
+.ui-locmark--dot .ui-locmark__pulse {
+  border-radius: var(--radius-pill);
+}
+
+@keyframes ui-locmark-pulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.3;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-locmark__pulse {
+    animation: none;
+  }
+}

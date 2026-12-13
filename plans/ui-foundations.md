@@ -139,6 +139,8 @@ These files are not in my list. I will not edit them.
 10. `src/member/MapView.tsx`: use a plain light map style, for example CARTO Positron (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, attribution "© OpenStreetMap contributors © CARTO"). Reason: the OpenStreetMap tiles draw many small colored icons (some blue). Members confuse them with our markers. A plain map also matches the new clean look.
 11. `src/member/member.css` and `NearbyScreen.tsx`: show the list as a white bottom sheet over the map (top radius `--radius-lg`, `--shadow-sheet`, a grey handle), with one screen title. Reason: the new look (see `docs/brand.md`, "Look").
 
+12. `src/member/MapView.tsx`: show the member's position with `LocationMark` from `src/ui/LocationMark.tsx` (a Leaflet `divIcon`), in place of the blue `CircleMarker`. Keep the accuracy `Circle`, in a neutral color. Reason: Nikita's request. The brand mark shows "you are here".
+
 ## Dependencies
 
 None. If a task needs a dependency (for example a test library for components), I stop and ask Nikita first.
@@ -161,5 +163,6 @@ None. If a task needs a dependency (for example a test library for components), 
 - Task 5: `src/ui/ReorderList.tsx` animates list order with View Transitions (CSS motion, 250 ms, off with reduced motion, instant fallback without support). `src/ui/states.tsx` has `NothingNearby`, `LoadError`, `LocationFallback` and `WhichPlace`. All are in the gallery. Checked at 390 px: the transition runs with one group for each row, every button works, no control is under 48 px. Wiring into the member screen needs Diana (file requests 6 to 9).
 - Not checked: smooth re-ordering on a real iPhone and Android phone. Guess: iOS Safari 18 and Chrome on Android support View Transitions. Older browsers update the list without motion.
 - Restyle (Dec 12, Nikita's request): new look close to the Bilt member app. Bronze accent and value, pill buttons, large borderless cards with soft shadow, neutral trust badges, "No rewards" in place of "$0 back". Map pins turn bronze on their own (MapView reads the tokens). Checked: member app at 390 px with a fake position, gallery, merchant console at desktop width.
+- Location mark: `src/ui/LocationMark.tsx` draws the Bilt brick mark on a black badge with a pulse, plus a neutral `dot` fallback. In the gallery. Checked at 390 px. Not checked on a real Leaflet map, because `MapView` is Diana's file (request 12).
 - `tokens.css` now sets `box-sizing: border-box` for all elements. Without it, inputs with padding were 68 px tall.
 - Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
