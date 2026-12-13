@@ -276,7 +276,7 @@ describe("photon sender", () => {
       imessage: Object.assign(
         () => ({
           user: async (p: string) => ({ phone: p }),
-          space: async () => ({ send: async (c: unknown) => void calls.push(JSON.stringify(c)) }),
+          space: { create: async () => ({ send: async (c: unknown) => void calls.push(JSON.stringify(c)) }) },
         }),
         { config: () => ({}) },
       ),

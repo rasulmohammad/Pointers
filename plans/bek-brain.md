@@ -39,9 +39,9 @@ The backend that predicts and decides, as typed in `lib/contract.ts`:
 
 ## Needs approval (RULES.md: stop and ask)
 
-1. New dependency `spectrum-ts`. Photon has no HTTP send endpoint. The SDK is the only way to send. Source: photon.codes/docs/webhooks/quickstart ("There is no public HTTP send-a-message endpoint").
-2. New env variable `PHOTON_WEBHOOK_SECRET`. Photon returns a signing secret once, when the webhook is registered. The webhook checks every delivery with it.
-3. New migration `0005_seed_simulated.sql`. Rasul owns `netlify/database/`.
+1. New dependency `spectrum-ts`. Photon has no HTTP send endpoint. The SDK is the only way to send. Source: photon.codes/docs/webhooks/quickstart ("There is no public HTTP send-a-message endpoint"). **Approved by Rasul on Sat Dec 12.** Installed as `spectrum-ts@^12.18.0`.
+2. New env variable `PHOTON_WEBHOOK_SECRET`. Photon returns a signing secret once, when the webhook is registered. The webhook checks every delivery with it. **Approved by Rasul on Sat Dec 12.** Checked against photon.codes/docs/webhooks/verifying-signatures: same headers, `v0=` plus lowercase hex HMAC-SHA256 of `v0:{timestamp}:{rawBody}`, 5 minute tolerance. The docs name the secret `signingSecret`. Their sample code uses `SPECTRUM_SIGNING_SECRET`, but no variable name is required.
+3. New migration `0005_seed_simulated.sql`. Rasul owns `netlify/database/`. **Accepted by Rasul as schema owner. No change.**
 
 ## Gaps in the contract (for Rasul)
 
@@ -81,5 +81,6 @@ The backend that predicts and decides, as typed in `lib/contract.ts`:
 
 - Done: lib/brain (logic, repo, handlers, runtime), four functions, tests, simulated data, Photon scripts.
 - Checked: `npm run check` and `npm run build`. SQL run against a scratch Postgres 16 with migrations 0001 to 0003.
+- Sat Dec 12: `spectrum-ts` installed and wired in `lib/brain/runtime.ts`. The SDK opens a space with `imessage(app).space.create(user)`, not `space(user)`. The type check found this.
 - Not checked: a real Photon text, the Photon webhook from Photon, AI Gateway. These need the keys and the deploy.
 - FAKE_PLACES (default true) makes event, suggestions and results return fake data in the contract shape. Set it to false to use the database.
