@@ -12,30 +12,34 @@ export interface MerchantSession {
   signedInAt: string;
 }
 
-/** The demo restaurant. The fake place name ends in "(fake)": the Simulated badge says so instead. */
+/**
+ * The demo merchant: a real Bilt partner. The ID here is a placeholder.
+ * The console takes the real ID from the text blast reply.
+ */
 export const DEMO_MERCHANT = {
   id: fakeMerchantData.merchant.id,
-  name: fakeMerchantData.merchant.name.replace(/\s*\(fake\)$/, ""),
+  name: "RH Champagne & Caviar Bar",
 };
+const DEMO_DETAIL = "RH Guesthouse, 55 Gansevoort St";
 
 const savedAt = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
 /**
- * The console's data. With a busy-times snapshot: a real restaurant's name and Google busy times,
- * with simulated sales and stock. Without one: the demo restaurant.
+ * The console's data, always for the demo merchant. With a busy-times snapshot: the Google busy times
+ * of the first saved restaurant, with simulated sales and stock. Without one: simulated busy times.
  */
 export function merchantData(day = nyDayOfWeek()): MerchantData & { detail: string } {
   const real = busySnapshot.fetched_at ? pickBusyPlace(busySnapshot, day) : null;
-  if (!real) return { ...fakeMerchantData, merchant: DEMO_MERCHANT, detail: "Chelsea · demo restaurant" };
+  if (!real) return { ...fakeMerchantData, merchant: DEMO_MERCHANT, detail: DEMO_DETAIL };
   const live = real.place.liveBusyness;
   return {
     ...fakeMerchantData,
-    merchant: { id: DEMO_MERCHANT.id, name: real.place.name },
+    merchant: DEMO_MERCHANT,
     traffic: real.traffic,
-    detail: real.place.address || "Chelsea",
+    detail: DEMO_DETAIL,
     traffic_source: {
-      label: "Busy times: Google Maps, read with String",
+      label: `Busy times: Google Maps for ${real.place.name}, read with String`,
       detail:
         `Saved ${savedAt(busySnapshot.fetched_at!)}` +
         (live ? ` · Google live reading then: ${live.pct}% busy` : "") +

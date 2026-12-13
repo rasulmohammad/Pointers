@@ -86,9 +86,9 @@ describe.skipIf(!real)("real busy times stress", () => {
     }
   });
 
-  it("the console uses the first saved restaurant and labels the source", () => {
+  it("the console uses the first saved restaurant's busy times and labels the source", () => {
     const data = merchantData(7);
-    expect(data.merchant.name).toBe(busySnapshot.places[0].name);
+    expect(data.traffic_source?.label).toContain(busySnapshot.places[0].name);
     expect(data.traffic_source?.label).toMatch(/String/);
     expect(data.traffic_source?.detail).toMatch(/simulated/);
     expect(data.traffic).not.toEqual(fakeMerchantData.traffic);
