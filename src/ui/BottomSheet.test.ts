@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStop, pickStop, SHEET_PEEK, sheetHeights } from "./BottomSheet";
+import { nextStop, pickStop, SHEET_PEEK, sheetHeights, sheetInset } from "./BottomSheet";
 
 const h = sheetHeights(800); // peek 112, half 400, full 724
 
@@ -31,6 +31,14 @@ describe("pickStop", () => {
   it("stays at the ends", () => {
     expect(pickStop(724, 2, h)).toBe("full");
     expect(pickStop(112, -2, h)).toBe("peek");
+  });
+});
+
+describe("sheetInset", () => {
+  it("uses the stop height, and the half height at full", () => {
+    expect(sheetInset("peek", 800)).toBe(112);
+    expect(sheetInset("half", 800)).toBe(400);
+    expect(sheetInset("full", 800)).toBe(400);
   });
 });
 

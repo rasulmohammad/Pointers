@@ -36,6 +36,15 @@ export function pickStop(height: number, velocity: number, heights: Record<Sheet
   return sorted.reduce((best, s) => (Math.abs(heights[s] - height) < Math.abs(heights[best] - height) ? s : best));
 }
 
+/**
+ * Px of map that the sheet covers, for centering places above it. Uses the stop the sheet moves to,
+ * not its height now (which lags). At the full stop only a thin strip of map shows: use the half stop.
+ * Safe to call during a server render (no window).
+ */
+export function sheetInset(stop: SheetStop, vh = typeof window === "undefined" ? 800 : window.innerHeight): number {
+  return sheetHeights(vh)[stop === "full" ? "half" : stop];
+}
+
 /** The stop a tap on the handle goes to. */
 export function nextStop(stop: SheetStop): SheetStop {
   return stop === "peek" ? "half" : stop === "half" ? "full" : "peek";

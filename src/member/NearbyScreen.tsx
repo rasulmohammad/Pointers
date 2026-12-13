@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
 import { estimateBiltPoints } from "../ui/points";
-import { BottomSheet, sheetHeights, type SheetStop } from "../ui/BottomSheet";
+import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
 import { DemoControls } from "./DemoControls";
 import { setManualPosition } from "./location";
@@ -132,9 +132,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
           position={position}
           places={pins}
           height={null}
-          // Center places above the stop the sheet moves to (not its height now, which lags).
-          // At the full stop only a thin strip of map shows: center as at the half stop.
-          bottomInset={sheetHeights(window.innerHeight)[sheetStop === "full" ? "half" : sheetStop]}
+          bottomInset={sheetInset(sheetStop)}
           focusId={selectedId}
           focusSeq={focusSeq}
           onSelectPlace={(id) => {

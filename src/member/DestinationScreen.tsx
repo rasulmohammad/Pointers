@@ -5,7 +5,7 @@ import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
 import { visibleRows } from "./nearby";
-import { BottomSheet, sheetHeights, type SheetStop } from "../ui/BottomSheet";
+import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { QUICK_PICKS, findSpot } from "./spots";
 import { useNearby } from "./useNearby";
 import type { usePlaces } from "./usePlaces";
@@ -97,8 +97,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
           position={chosen ? here : null}
           places={pins}
           height={null}
-          // Center places above the stop the sheet moves to. At full, center as at half.
-          bottomInset={sheetHeights(window.innerHeight)[sheetStop === "full" ? "half" : sheetStop]}
+          bottomInset={sheetInset(sheetStop)}
           focusId={selectedId}
           focusSeq={focusSeq}
           onSelectPlace={(id) => {
