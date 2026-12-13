@@ -95,7 +95,9 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
       zoomControl={false}
     >
       <TileLayer
+        // member.css turns the tiles black and white, so only our pins and marker have color.
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        className="member-map-tiles"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         maxZoom={19}
       />

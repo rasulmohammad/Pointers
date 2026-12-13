@@ -98,3 +98,29 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+
+/* ---------- Map: black and white ---------- */
+
+/* Grey tiles only. Pins and the "you are here" mark are in other panes, so they keep their color.
+ * Lower contrast and a little more brightness push the map's own icons into the background. */
+.member-map-tiles {
+  filter: grayscale(1) brightness(1.06) contrast(0.85);
+}
+
+.member__map .leaflet-container {
+  background: var(--color-surface);
+  font-family: var(--font-family);
+}
+
+/* A small, quiet attribution, as the tile terms require. */
+.member__map .leaflet-control-attribution {
+  padding: 0 var(--space-2);
+  border-top-left-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.8);
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.member__map .leaflet-control-attribution a {
+  color: var(--color-text-muted);
+}
