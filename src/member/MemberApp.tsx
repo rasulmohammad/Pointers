@@ -282,12 +282,34 @@ export function MemberApp() {
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}
-      <button type="button" className="onboarding__settings onboarding__settings--account" onClick={() => openAccount(true)}>
-        Account
-      </button>
-      <button type="button" className="onboarding__settings" onClick={openSettings}>
-        Settings
-      </button>
+      {/* Account and Settings: icon buttons, one column in the top-right corner. The names stay for screen readers. */}
+      <div className="onboarding__corner">
+        <button
+          type="button"
+          className="onboarding__settings"
+          aria-label="Account"
+          title="Account"
+          onClick={() => openAccount(true)}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10.25" fill="none" stroke="currentColor" strokeWidth="1.75" />
+            <circle cx="12" cy="9.5" r="3.5" fill="currentColor" />
+            <path d="M5.6 18.6c1.4-2.4 3.8-3.8 6.4-3.8s5 1.4 6.4 3.8" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          </svg>
+        </button>
+        <button type="button" className="onboarding__settings" aria-label="Settings" title="Settings" onClick={openSettings}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+            <path
+              d="M9.81 4.93 L9.97 2.00 L14.03 2.00 L14.19 4.93 L15.45 5.45 L17.64 3.50 L20.50 6.36 L18.55 8.55 L19.07 9.81 L22.00 9.97 L22.00 14.03 L19.07 14.19 L18.55 15.45 L20.50 17.64 L17.64 20.50 L15.45 18.55 L14.19 19.07 L14.03 22.00 L9.97 22.00 L9.81 19.07 L8.55 18.55 L6.36 20.50 L3.50 17.64 L5.45 15.45 L4.93 14.19 L2.00 14.03 L2.00 9.97 L4.93 9.81 L5.45 8.55 L3.50 6.36 L6.36 3.50 L8.55 5.45Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+            />
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.75" />
+          </svg>
+        </button>
+      </div>
     </>
   );
 }
