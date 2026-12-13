@@ -1,7 +1,7 @@
 // Matches a partner CSV to the places in data/places.json.
 // Run: node scripts/match-partners.ts data/partners.csv [--migration]
 // Writes data/partner-review.md. With --migration, also writes
-// netlify/database/migrations/0003_partners.sql from matched rows only.
+// netlify/database/migrations/0004_partners.sql from matched rows only.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -35,6 +35,6 @@ if (args.includes("--migration")) {
   const header =
     `-- ${partners.length} partners from ${file}, matched by scripts/match-partners.ts.\n` +
     "-- Rows with confirmed = false show as estimated in the app. Do not edit by hand.\n\n";
-  writeFileSync(new URL("../netlify/database/migrations/0003_partners.sql", import.meta.url), header + partnersToSql(partners));
-  console.log(`wrote netlify/database/migrations/0003_partners.sql (${partners.length} partners)`);
+  writeFileSync(new URL("../netlify/database/migrations/0004_partners.sql", import.meta.url), header + partnersToSql(partners));
+  console.log(`wrote netlify/database/migrations/0004_partners.sql (${partners.length} partners)`);
 }

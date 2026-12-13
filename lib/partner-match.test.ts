@@ -101,8 +101,10 @@ describe("matchPartner", () => {
     expect(r.partner).toBeNull();
   });
 
-  it("rejects a rate outside 1 to 3", () => {
-    expect(matchPartner({ name: "Buvette", bilt_points_rate: "5" }, places).status).toBe("review");
+  it("accepts 4x and rejects a rate outside 1 to 10", () => {
+    expect(matchPartner({ name: "Buvette", bilt_points_rate: "4" }, places).status).toBe("matched");
+    expect(matchPartner({ name: "Buvette", bilt_points_rate: "11" }, places).status).toBe("review");
+    expect(matchPartner({ name: "Buvette", bilt_points_rate: "0.5" }, places).status).toBe("review");
   });
 
   it("place_id forces a match, and an unknown place_id goes to review", () => {

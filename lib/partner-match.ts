@@ -185,7 +185,7 @@ const yes = (s: string | undefined) => /^(y|yes|true|1)$/i.test((s ?? "").trim()
 function toPartner(row: PartnerRow, place: Place): { partner: Partner | null; problem: string | null } {
   const rate = Number(row.bilt_points_rate);
   if (!row.bilt_points_rate || !Number.isFinite(rate)) return { partner: null, problem: "no bilt_points_rate" };
-  if (rate < 1 || rate > 3) return { partner: null, problem: `bilt_points_rate ${rate} is not 1 to 3` };
+  if (rate < 1 || rate > 10) return { partner: null, problem: `bilt_points_rate ${rate} is not 1 to 10` };
   const perkValue = row.perk_value_cents ? Number(row.perk_value_cents) : 0;
   if (!Number.isInteger(perkValue) || perkValue < 0)
     return { partner: null, problem: "perk_value_cents must be a whole number, 0 or more" };

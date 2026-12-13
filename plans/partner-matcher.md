@@ -14,7 +14,9 @@ Turn Rasul's partner list (CSV) into partner rows linked to places, with a revie
 - `data/partners.example.csv`
 - `data/partners.csv` (Rasul's real list, later)
 - `data/partner-review.md` (made by the script)
-- `netlify/database/migrations/0003_partners.sql` (made by the script, only from the real list)
+- `netlify/database/migrations/0003_widen_points_rate.sql` (approved by Rasul: 1x to 10x)
+- `lib/contract.ts` (comment on the rate range only)
+- `netlify/database/migrations/0004_partners.sql` (made by the script, only from the real list)
 
 ## CSV columns
 
@@ -27,8 +29,8 @@ Only `name` is required. `place_id` forces a match by hand. `confirmed` is `yes`
 1. Normalize names (case, accents, punctuation, "&", "the", "restaurant") and addresses ("W 10th St" equals "WEST 10 STREET").
 2. Score each place: name likeness plus a bonus when house number and street are the same.
 3. Sort every row into: matched, review (show top 3 candidates), or no match.
-4. Rows with no `bilt_points_rate` go to review. The schema needs a rate from 1 to 3. The script never invents one.
-5. Write `data/partner-review.md`. With `--migration`, also write `0003_partners.sql` with only the matched rows that have a rate.
+4. Rows with no `bilt_points_rate` go to review. The schema needs a rate from 1 to 10 (migration 0003). The script never invents one.
+5. Write `data/partner-review.md`. With `--migration`, also write `0004_partners.sql` with only the matched rows that have a rate.
 6. Tests with fixed sample places and partners.
 
 ## Decisions (review these)
@@ -51,3 +53,7 @@ Put your list in `data/partners.csv`. Run `node scripts/match-partners.ts data/p
 - On the example list with real NYC places: 3 matched, 2 review (three Joe Coffee shops, one row with no rate), 1 no match.
 - `--migration` refuses any file named "example".
 - Waiting for Rasul's real list in `data/partners.csv`.
+- Sat Dec 12: Rasul's first 13 partners. Le Baratin dropped (same as Le B., Rasul's call). All marked confirmed (from the Bilt app, Rasul's call).
+- Set by hand: St Tropez to nyc-50071506 (NYC data says 302 W 4th St, list says 304). La Devozione to nyc-50117118 (NYC data says 75 9th Ave, Chelsea Market).
+- Móle has no rate, so it is not loaded.
+- Migration 0003 widens the rate check to 1 to 10. Migrations 0001 to 0004 applied with no error to PGlite: 11 partners, 0 orphans.

@@ -33,7 +33,7 @@ export interface Place {
 
 export interface Partner {
   place_id: string;
-  /** Bilt points per dollar, 1 to 3. */
+  /** Bilt points per dollar, 1 to 10. Real partners show 4x. */
   bilt_points_rate: number;
   perk: string | null;
   /** Estimated dollar value of the perk, in cents. */
