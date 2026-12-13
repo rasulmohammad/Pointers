@@ -115,6 +115,11 @@ export function MemberApp() {
     update({ location: "allowed" }, live.phone != null);
   };
 
+  // After sign-in, start at the location step, also when the address is still /account from an earlier visit.
+  const leaveAccountPath = () => {
+    window.history.replaceState(null, "", "/");
+    setAccountOpen(false);
+  };
   const openAccount = (open: boolean) => {
     window.history.pushState(null, "", open ? "/account" : "/");
     setAccountOpen(open);
@@ -156,6 +161,7 @@ export function MemberApp() {
       try {
         await demoLogIn();
         signedIn(await getMe());
+        leaveAccountPath();
       } catch {
         setAuthError(DEMO_ERROR);
       } finally {
@@ -169,6 +175,7 @@ export function MemberApp() {
         try {
           await codeLogIn(phone, code);
           signedIn(await getMe());
+          leaveAccountPath();
           setCodeOpen(false);
         } catch (err) {
           setAuthError(err instanceof Error ? err.message : "Could not sign in.");
