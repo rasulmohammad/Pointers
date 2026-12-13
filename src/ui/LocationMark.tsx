@@ -1,4 +1,5 @@
-// The member's own position on the map: the brand mark on a black badge, with a soft pulse.
+// The member's own position on the map: the brand mark on a white badge with a black ring, with a soft pulse.
+// Colors are inverted from the brand mark (black frame, white bricks), so it stands out from the dark pins.
 // Approved by Nikita on Dec 12, 2026. A Bilt rep has not confirmed logo use yet (docs/brand.md).
 // variant "dot" is a neutral fallback if the logo must go.
 //
@@ -10,10 +11,10 @@ export const LOCATION_MARK_SIZE = 36;
 
 export type LocationMarkVariant = "brand" | "dot";
 
-/** The brick mark: a white frame with black bricks, on a 24 x 24 grid. */
+/** The brick mark: a frame in the badge text color with bricks in the badge color, on a 24 x 24 grid. */
 const BRAND_SVG = `<svg class="ui-locmark__svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 <rect x="2" y="2" width="20" height="20" fill="currentColor"/>
-<g style="fill: var(--color-primary)">
+<g style="fill: var(--color-bg)">
 <rect x="4.4" y="4.4" width="3" height="3.73"/><rect x="9.4" y="4.4" width="10.2" height="3.73"/>
 <rect x="4.4" y="10.13" width="9" height="3.73"/><rect x="15.4" y="10.13" width="4.2" height="3.73"/>
 <rect x="4.4" y="15.87" width="5" height="3.73"/><rect x="11.4" y="15.87" width="8.2" height="3.73"/>

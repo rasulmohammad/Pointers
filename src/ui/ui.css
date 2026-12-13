@@ -653,10 +653,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--color-bg);
+  /* Inverted brand colors: white badge, black frame and ring, white bricks. */
+  border: 3px solid var(--color-primary);
   border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  background: var(--color-bg);
+  color: var(--color-primary);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 

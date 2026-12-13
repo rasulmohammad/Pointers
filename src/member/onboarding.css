@@ -25,6 +25,49 @@
   left: max(var(--space-3), calc((100vw - var(--content-max)) / 2 + var(--space-3)));
 }
 
+/* The app name at the top center of the map screens. Same height and look as the buttons beside it. */
+.onboarding__title {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 1000; /* above the Leaflet map panes */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  transform: translateX(-50%);
+  pointer-events: none; /* the map under it still drags */
+  white-space: nowrap;
+}
+
+/* The bronze square from the landing page logo. */
+.onboarding__title-mark {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--space-1);
+  background: var(--color-accent);
+}
+
+/* Small phones (under 360 px): no square and less padding, so the title fits between the buttons. */
+@media (max-width: 359px) {
+  .onboarding__title {
+    padding: 0 var(--space-3);
+  }
+
+  .onboarding__title-mark {
+    display: none;
+  }
+}
+
 .onboarding__settings:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;

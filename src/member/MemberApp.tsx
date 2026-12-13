@@ -282,6 +282,11 @@ export function MemberApp() {
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}
+      {/* App name at the top of the map, between Account and Settings. */}
+      <p className="onboarding__title">
+        <span className="onboarding__title-mark" aria-hidden="true" />
+        Pointers
+      </p>
       <button type="button" className="onboarding__settings onboarding__settings--account" onClick={() => openAccount(true)}>
         Account
       </button>

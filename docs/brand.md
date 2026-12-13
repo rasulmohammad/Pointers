@@ -21,7 +21,7 @@ Clear, calm, trusted.
 
 Clean and minimal, close to the visual language of the Bilt member app. Use the style only. Do not copy Bilt icons, photos or text.
 
-One exception: the Bilt brick mark is the member's "you are here" marker on the map (`src/ui/LocationMark.tsx`). Nikita approved this on Dec 12, 2026. A Bilt rep has not confirmed logo use yet. If Bilt says no, switch to `variant="dot"`. Do not use the mark anywhere else.
+One exception: the Bilt brick mark is the member's "you are here" marker on the map (`src/ui/LocationMark.tsx`). It uses inverted colors: a white badge with a black ring, a black frame and white bricks (Nikita, Dec 13, 2026). Nikita approved this on Dec 12, 2026. A Bilt rep has not confirmed logo use yet. If Bilt says no, switch to `variant="dot"`. Do not use the mark anywhere else.
 
 - White page. Large white cards with a soft shadow and no border.
 - Primary action: a black pill. Secondary action: a light grey pill.
