@@ -24,10 +24,16 @@ const meIcon = L.divIcon({
   iconAnchor: [LOCATION_MARK_SIZE / 2, LOCATION_MARK_SIZE / 2],
 });
 
-/** Half the pin height in px: the top place is a star, the others a small circle. */
+/** Radius in px of the circle for each place. Every place has the same size. */
 const PIN_RADIUS = 7;
 
-/** The star for the top place (the best points or perk right now). Only an open place is the top place. */
+/**
+ * When true, the top place shows as a red pin (TopPlaceMark). When false, it is a circle like all other places.
+ * Off for now: the team chose same-size circles. The pin code stays here for later.
+ */
+const SHOW_TOP_PIN = false;
+
+/** The red pin for the top place (the best points or perk right now). Only an open place is the top place. */
 const TOP_ICON = L.divIcon({
   html: topPlaceMarkHtml(),
   className: "ui-topmark-icon",
@@ -135,8 +141,8 @@ function PinTapAreas({
             eventHandlers={{ click: () => select(p) }}
           >
             {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css.
-                The top place has its label on the red pin (in MapView). */}
-            {!p.top && (
+                When SHOW_TOP_PIN is on, the top place has its label on the red pin (in MapView). */}
+            {!(SHOW_TOP_PIN && p.top) && (
               <Tooltip direction="top" offset={[0, -PIN_RADIUS - 4]} opacity={1} className="ui-map-tip">
                 {p.name}
               </Tooltip>
@@ -260,10 +266,10 @@ export function MapView({
     >
       {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
       <VectorBaseMap />
-      {/* Visible pins. The small circles take no taps: the tap areas below do.
-          The red pin of the top place is taller than its tap area, so the pin itself takes taps too. */}
+      {/* Visible pins: one same-size circle for each place. The circles take no taps: the tap areas below do.
+          When SHOW_TOP_PIN is on, the red pin of the top place is taller than its tap area, so the pin takes taps too. */}
       {places.map((p) =>
-        p.top ? (
+        SHOW_TOP_PIN && p.top ? (
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}

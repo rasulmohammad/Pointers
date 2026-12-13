@@ -89,9 +89,9 @@ const accountContext: AgentContext = {
   data: { get_points_balance: { points: 48250, tier: "Gold" } },
 };
 
-// Fake places near Chelsea Market for the map section. The first is the top place (the red pin).
+// Fake places near Chelsea Market for the map section. The first is the top place. It is a circle like the others (SHOW_TOP_PIN is off in MapView).
 const GALLERY_PINS: MapPlace[] = [
-  { id: "g1", name: "Top place (red pin)", lat: 40.7429, lng: -74.0066, top: true, closed: false },
+  { id: "g1", name: "Top place", lat: 40.7429, lng: -74.0066, top: true, closed: false },
   { id: "g2", name: "Open place", lat: 40.7421, lng: -74.0051, top: false, closed: false },
   { id: "g3", name: "Open place 2", lat: 40.7417, lng: -74.0069, top: false, closed: false },
   { id: "g4", name: "Closed place", lat: 40.7430, lng: -74.0052, top: false, closed: true },
@@ -208,7 +208,7 @@ function Gallery() {
 
       <Section title="Map pins">
         <MapView position={GALLERY_ME} places={GALLERY_PINS} height={320} />
-        <p className="gallery__log">The top place (best points or perk right now) is a red pin. The others are small circles. Grey is closed.</p>
+        <p className="gallery__log">Every place is a circle of the same size. Gold is open, grey is closed. The red pin for the top place is off (SHOW_TOP_PIN in MapView).</p>
       </Section>
 
       <Section title="Re-ordering while walking">
