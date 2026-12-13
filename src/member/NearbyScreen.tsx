@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
+import { estimateBiltPoints } from "../ui/points";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
 import { DemoControls } from "./DemoControls";
 import { setManualPosition } from "./location";
@@ -218,7 +219,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
         open={nudge !== null}
         placeName={nudge?.place.place.name ?? ""}
         message={nudge?.message ?? ""}
-        valueCents={Math.round(nudge?.place.valueCents ?? 0)}
+        points={nudge ? estimateBiltPoints(nudge.place.place.cuisine, nudge.place.place.partner?.bilt_points_rate ?? null) : 0}
         whereText={nudge ? nudgeWhere(nudge.place) : ""}
         onShowMe={showMe}
         onNotNow={close}
