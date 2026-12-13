@@ -1,6 +1,8 @@
 // Demo merchant sign-in, kept in this browser only. There is no real merchant account yet.
 
-import { fakeMerchantData } from "./data";
+import { pickBusyPlace, nyDayOfWeek } from "./busy-times";
+import { busySnapshot } from "./busy-snapshot";
+import { fakeMerchantData, type MerchantData } from "./data";
 
 const KEY = "pointers.merchant.session";
 
@@ -15,6 +17,32 @@ export const DEMO_MERCHANT = {
   id: fakeMerchantData.merchant.id,
   name: fakeMerchantData.merchant.name.replace(/\s*\(fake\)$/, ""),
 };
+
+const savedAt = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
+/**
+ * The console's data. With a busy-times snapshot: a real restaurant's name and Google busy times,
+ * with simulated sales and stock. Without one: the demo restaurant.
+ */
+export function merchantData(day = nyDayOfWeek()): MerchantData & { detail: string } {
+  const real = busySnapshot.fetched_at ? pickBusyPlace(busySnapshot, day) : null;
+  if (!real) return { ...fakeMerchantData, merchant: DEMO_MERCHANT, detail: "Chelsea · demo restaurant" };
+  const live = real.place.liveBusyness;
+  return {
+    ...fakeMerchantData,
+    merchant: { id: DEMO_MERCHANT.id, name: real.place.name },
+    traffic: real.traffic,
+    detail: real.place.address || "Chelsea",
+    traffic_source: {
+      label: "Busy times: Google Maps, read with String",
+      detail:
+        `Saved ${savedAt(busySnapshot.fetched_at!)}` +
+        (live ? ` · Google live reading then: ${live.pct}% busy` : "") +
+        ". Sales, stock and members are simulated.",
+    },
+  };
+}
 
 export function loadMerchantSession(): MerchantSession | null {
   try {
@@ -38,7 +66,8 @@ export function saveMerchantSession(s: MerchantSession | null): void {
 
 /** Signs in as the demo restaurant and returns the session. */
 export function signInDemoMerchant(): MerchantSession {
-  const s = { merchantId: DEMO_MERCHANT.id, name: DEMO_MERCHANT.name, signedInAt: new Date().toISOString() };
+  const m = merchantData().merchant;
+  const s = { merchantId: m.id, name: m.name, signedInAt: new Date().toISOString() };
   saveMerchantSession(s);
   return s;
 }

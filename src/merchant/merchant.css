@@ -1063,3 +1063,14 @@
     animation: none;
   }
 }
+
+.m-source {
+  max-width: 70ch;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.m-source strong {
+  color: var(--color-text);
+}

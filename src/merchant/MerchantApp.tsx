@@ -5,9 +5,8 @@ import { useState } from "react";
 import { navigate } from "../nav";
 import { Landing } from "../ui/Landing";
 import { fakeSaveRule } from "./api";
-import { fakeMerchantData } from "./data";
 import { MerchantConsole } from "./MerchantConsole";
-import { DEMO_MERCHANT, loadMerchantSession, saveMerchantSession, signInDemoMerchant, type MerchantSession } from "./session";
+import { loadMerchantSession, merchantData, saveMerchantSession, signInDemoMerchant, type MerchantSession } from "./session";
 import "../styles/tokens.css";
 import "./merchant.css";
 
@@ -22,7 +21,7 @@ export function MerchantApp() {
     return on;
   });
   const [greet, setGreet] = useState(welcome);
-  const data = { ...fakeMerchantData, merchant: DEMO_MERCHANT };
+  const [data] = useState(() => merchantData());
 
   if (!session) {
     return (
@@ -33,7 +32,8 @@ export function MerchantApp() {
           setSession(signInDemoMerchant());
           setGreet(true);
         }}
-        merchantName={DEMO_MERCHANT.name}
+        merchantName={data.merchant.name}
+        merchantDetail={data.detail}
         onBilt={() => navigate("/")}
         onDemo={() => navigate("/")}
         onCode={() => navigate("/")}

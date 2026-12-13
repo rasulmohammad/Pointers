@@ -10,7 +10,7 @@ import { AutopilotPanel } from "./AutopilotPanel";
 import { boostRule, DEFAULT_LIMITS, runAutopilot, type AutopilotLimits } from "./autopilot";
 import { clockLabel, GROUP_LABEL, offerText } from "./labels";
 import { fakeInventory, makeTicket, ticketsBefore, todayVisits, type Ticket } from "./live-data";
-import type { HourTraffic } from "./traffic";
+import { longestSlowWindow, type HourTraffic } from "./traffic";
 
 export interface LiveScreenProps {
   merchantId: string;
@@ -30,15 +30,21 @@ export interface LiveScreenProps {
 
 /** While the autopilot is on, it starts these boosts itself, so the manual ideas for them are hidden. */
 const AUTOPILOT_KINDS = new Set(["move_stock", "boost_points"]);
-const PLAY_FROM = 13;
-const PLAY_TO = 19;
+/** Autopilot limits that fit this restaurant: its own longest slow stretch, or the defaults. */
+function limitsFor(traffic: HourTraffic[]): AutopilotLimits {
+  const slow = longestSlowWindow(traffic);
+  if (!slow) return DEFAULT_LIMITS;
+  const open = Number(slow.open.slice(0, 2));
+  const close = slow.close === "23:59" ? 24 : Number(slow.close.slice(0, 2));
+  return { ...DEFAULT_LIMITS, open, close: Math.max(open + 1, close) };
+}
 const PLAY_STEP_MS = 2400;
 
 /** The current hour in New York, kept inside opening hours so the demo has data. */
-function nyHourNow(open: number, close: number): number {
+function nyHourNow(open: number, close: number, slowStart: number): number {
   const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()));
   // Closed now: start at 3pm, a slow hour, so the demo opens with the agent at work.
-  return h > open && h < close ? h : 15;
+  return h > open && h < close ? h : slowStart;
 }
 
 const hourLabel = (h: number) => clockLabel(`${String(h).padStart(2, "0")}:00`);
@@ -51,14 +57,18 @@ const TONE_LABEL = { action: "Agent idea", warning: "Heads up", info: "Note" } a
 export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPause, startChecking = false, merchantName = "Your restaurant", onAutopilotRule }: LiveScreenProps) {
   const open = Math.min(...traffic.map((t) => t.hour));
   const close = Math.max(...traffic.map((t) => t.hour)) + 1;
-  const [now, setNow] = useState(() => nyHourNow(open, close));
+  const fitted = useMemo(() => limitsFor(traffic), [traffic]);
+  // Play the afternoon: from an hour before the slow stretch to an hour after it.
+  const playFrom = Math.max(open + 1, fitted.open - 1);
+  const playTo = Math.min(close - 1, fitted.close + 1);
+  const [now, setNow] = useState(() => nyHourNow(open, close, Math.max(open + 1, fitted.open)));
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
   const [extra, setExtra] = useState<Ticket[]>([]);
   const [thinking, setThinking] = useState(startChecking);
   const [autopilot, setAutopilot] = useState(true);
-  const [limits, setLimits] = useState<AutopilotLimits>(DEFAULT_LIMITS);
+  const [limits, setLimits] = useState<AutopilotLimits>(fitted);
   const [undoHour, setUndoHour] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -85,7 +95,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
     if (!playing) return;
     const id = setInterval(() => {
       setNow((h) => {
-        if (h >= PLAY_TO) {
+        if (h >= playTo) {
           setPlaying(false);
           return h;
         }
@@ -93,7 +103,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
       });
     }, PLAY_STEP_MS);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, playTo]);
 
   // The first check after sign-in.
   useEffect(() => {
@@ -216,7 +226,7 @@ export function LiveScreen({ merchantId, traffic, rules, onApprove, onEdit, onPa
         playing={playing}
         onPlay={() => {
           setUndoHour(null);
-          setNow(PLAY_FROM);
+          setNow(playFrom);
           setPlaying(true);
         }}
         hours={traffic.map((t) => t.hour)}

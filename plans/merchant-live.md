@@ -48,3 +48,16 @@ Texts are on screen only. Nothing goes through Photon.
 2. Pick Merchant, then Continue. The Live tab opens.
 3. Move the time slider to 3 p.m. Approve the agent's boost. Open Today and see the new active offer.
 4. Press "Play the afternoon". Watch the autopilot start, raise and stop a boost, and the texts it sends.
+
+## Real busy times with String (added Dec 13)
+
+Approved by Diana, after the feature freeze.
+
+- `scripts/string-busy-times.ts` runs once. It calls String's Google Maps add-on (`search`, then `place` with `popularTimes: true`) and saves `src/merchant/busy-snapshot.ts`.
+- The console reads the saved file. It makes no network call at run time.
+- Real: restaurant name, address, usual busyness for each hour. Simulated: sales, stock, members, texts.
+- No snapshot, or too little data for the day: the console uses the Ruby's Kitchen demo.
+- A plain fetch of the same Google Maps page shows no busy times. String returns them.
+- The slow-hour line is now 60% of the busiest hour, not 50%.
+- New files: `scripts/string-busy-times.ts`, `src/merchant/busy-times.ts`, `busy-snapshot.ts`, `busy-times.test.ts`, `busy-real.stress.test.ts`.
+- To refresh: put `STRING_API_KEY` in `.env`, then run `node --env-file=.env scripts/string-busy-times.ts`.

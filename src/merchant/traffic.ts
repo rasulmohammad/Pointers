@@ -10,8 +10,11 @@ export interface HourTraffic {
   expected_visits: number;
 }
 
-/** An hour is slow when its forecast is below this share of the busiest hour. */
-export const SLOW_SHARE = 0.5;
+/**
+ * An hour is slow when its forecast is below this share of the busiest hour.
+ * 0.6, not 0.5: real Google busy times rarely fall below half of the peak while a restaurant is open.
+ */
+export const SLOW_SHARE = 0.6;
 
 export function slowHours(traffic: HourTraffic[]): Set<number> {
   const peak = Math.max(0, ...traffic.map((t) => t.expected_visits));

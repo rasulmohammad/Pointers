@@ -21,6 +21,8 @@ export interface LandingProps {
   onMerchant?(): void;
   /** The restaurant the merchant signs in as. */
   merchantName?: string;
+  /** One line under the restaurant name, for example its address. */
+  merchantDetail?: string;
 }
 
 export type LandingRole = "member" | "merchant";
@@ -41,6 +43,7 @@ export function Landing({
   onRoleChange,
   onMerchant,
   merchantName = "your restaurant",
+  merchantDetail = "Chelsea · demo restaurant",
 }: LandingProps) {
   const merchant = role === "merchant" && onMerchant !== undefined;
   return (
@@ -99,7 +102,7 @@ export function Landing({
               <span className="landing__place-mark" aria-hidden="true" />
               <div>
                 <strong>{merchantName}</strong>
-                <div className="landing__caption">Chelsea · Bilt Neighborhood partner</div>
+                <div className="landing__caption">{merchantDetail}</div>
               </div>
             </div>
             <Button block onClick={onMerchant} disabled={busy}>

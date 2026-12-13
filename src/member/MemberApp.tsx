@@ -6,6 +6,7 @@ import { codeLogIn, demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "
 import { CodeSignIn } from "../ui/CodeSignIn";
 import { StateBox } from "../ui/states";
 import { openMerchantConsole } from "../merchant/MerchantApp";
+import { merchantData } from "../merchant/session";
 import { Landing, type LandingRole } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
@@ -214,6 +215,8 @@ export function MemberApp() {
         role={role}
         onRoleChange={setRole}
         onMerchant={openMerchantConsole}
+        merchantName={merchantData().merchant.name}
+        merchantDetail={merchantData().detail}
       />
     );
   }

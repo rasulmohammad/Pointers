@@ -2,7 +2,7 @@
 // All of it is simulated. Groups, tickets and totals only: no member appears here.
 // src/merchant/privacy.test.ts scans this file's exports.
 
-import type { HourTraffic } from "./traffic";
+import { slowHours, type HourTraffic } from "./traffic";
 
 /** One stock item in the kitchen. */
 export interface InventoryItem {
@@ -24,9 +24,24 @@ export interface InventoryItem {
 export const AVERAGE_CHECK_CENTS = 4200;
 export const SEATS = 40;
 
-// Usual covers by hour is the Today forecast (data.ts). Today runs slower in the afternoon.
-// Index 0 is 11am. Values multiply the usual number of visits.
-const TODAY_FACTOR = [1.05, 0.96, 0.9, 0.62, 0.48, 0.5, 0.55, 0.85, 0.94, 1.0, 1.02, 1.0];
+// Usual visits by hour is the Today forecast (data.ts or real Google busy times). Today is simulated:
+// close to usual in busy hours, and lower than usual in the restaurant's own slow hours.
+// Values multiply the usual number of visits.
+const BUSY_FACTOR = [1.05, 0.96, 0.9, 0.94, 1.0, 1.02, 0.85];
+const SLOW_FACTOR = [0.62, 0.48, 0.5, 0.55, 0.6, 0.58];
+
+/** The simulated share of usual visits for each hour today. */
+function todayFactors(traffic: HourTraffic[]): number[] {
+  const slow = slowHours(traffic);
+  let run = 0;
+  return traffic.map((t, i) => {
+    if (!slow.has(t.hour)) {
+      run = 0;
+      return BUSY_FACTOR[i % BUSY_FACTOR.length];
+    }
+    return SLOW_FACTOR[run++ % SLOW_FACTOR.length];
+  });
+}
 
 export const fakeInventory: InventoryItem[] = [
   { id: "burrata", name: "Burrata", offer_name: "Free burrata starter", unit: "balls", start_on_hand: 34, per_visit: 0.06, unit_cost_cents: 380, use_by_days: 1 },
@@ -42,10 +57,11 @@ export type Boosts = Partial<Record<number, number>>;
 
 /** Visits today at each hour, with the extra visits from boosts. Hours after `now` are the usual forecast. */
 export function todayVisits(traffic: HourTraffic[], now: number, boosts: Boosts = {}): HourTraffic[] {
+  const factor = todayFactors(traffic);
   return traffic.map((t, i) => ({
     hour: t.hour,
     expected_visits:
-      t.hour < now ? Math.round(t.expected_visits * (TODAY_FACTOR[i] ?? 1)) + (boosts[t.hour] ?? 0) : t.expected_visits,
+      t.hour < now ? Math.round(t.expected_visits * factor[i]) + (boosts[t.hour] ?? 0) : t.expected_visits,
   }));
 }
 
