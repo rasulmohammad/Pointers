@@ -90,8 +90,8 @@ describe("handleBlast", () => {
     expect(sender.sent).toHaveLength(3);
     expect(sender.sent[0]!.text).toContain("400 bonus points if you come in today from 3 PM to 6 PM. Courtesy of Bilt.");
     expect(sender.sent[0]!.text).toContain("STOP");
-    const ruleId = `autopilot_${RH_ID}_2026-12-13`;
-    expect(repo.rules.find((r) => r.id === ruleId)).toMatchObject({
+    const rule = repo.rules.find((r) => r.id.startsWith(`autopilot_${RH_ID}_2026-12-13_`));
+    expect(rule).toMatchObject({
       merchant_id: RH_ID,
       target_group: "nearby_slow_hour",
       offer_type: "bonus_points",
@@ -99,7 +99,7 @@ describe("handleBlast", () => {
       offer_cost_cents: 600,
       hours: { open: "15:00", close: "18:00" },
     });
-    expect(repo.offers.filter((o) => o.rule_id === ruleId && o.channel === "photon_text")).toHaveLength(3);
+    expect(repo.offers.filter((o) => o.rule_id === rule!.id && o.channel === "photon_text")).toHaveLength(3);
   });
 
   it("replies with counts only, never a phone or a member ID", async () => {
@@ -108,21 +108,19 @@ describe("handleBlast", () => {
     expect(text).not.toMatch(/555|web_|member/);
   });
 
-  it("does not text the same members twice on the same day", async () => {
-    const { sender, deps } = setup(2);
+  it("texts the same members again on each call (no daily limit, for the demo)", async () => {
+    const { repo, sender, deps } = setup(2);
     await handleBlast(deps, body);
     const again = await handleBlast(deps, body);
-    expect(again.body).toMatchObject({ recipients: 2, sent: 0, failed: 0, already_sent_today: true });
-    expect(sender.sent).toHaveLength(2);
+    expect(again.body).toMatchObject({ recipients: 2, sent: 2, failed: 0, already_sent_today: false });
+    expect(sender.sent).toHaveLength(4);
+    expect(new Set(repo.rules.filter((r) => r.id.startsWith("autopilot_")).map((r) => r.id)).size).toBe(2);
   });
 
-  it("texts at most 25 members in one New York day", async () => {
+  it("texts at most 25 members in one call", async () => {
     const { sender, deps } = setup(BLAST_CAP + 5);
     const res = await handleBlast(deps, body);
     expect(res.body).toMatchObject({ recipients: BLAST_CAP, sent: BLAST_CAP });
-    expect(sender.sent).toHaveLength(BLAST_CAP);
-    const rest = await handleBlast(deps, body);
-    expect(rest.body).toMatchObject({ recipients: BLAST_CAP, sent: 0, already_sent_today: true });
     expect(sender.sent).toHaveLength(BLAST_CAP);
   });
 
