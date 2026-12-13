@@ -2,7 +2,7 @@ import type { ErrorResponse } from "../contract";
 import type { BrainRepo, OfferWithRule } from "../brain/repo";
 import { prettyName } from "../brain/wording";
 import type { BiltCheckout } from "./bilt";
-import { menuFor, type MenuItem } from "./menu";
+import { menuFor, REAL_MENU_PLACES, type MenuItem } from "./menu";
 
 // Order ahead: the YES text links to /order?offer=<offer id>. The offer id is a random UUID,
 // so the link works without a sign-in. The member picks items from a sample menu,
@@ -21,6 +21,8 @@ export interface OrderMenuResponse {
   placeName: string;
   address: string;
   items: MenuItem[];
+  /** True when the items and prices come from the restaurant's own menu. */
+  realMenu: boolean;
   paid: boolean;
 }
 export interface OrderPayResponse {
@@ -70,7 +72,13 @@ export async function handleOrder(deps: OrderDeps, method: string, input: Record
   if (method === "GET") {
     return {
       status: 200,
-      body: { placeName: prettyName(place.name), address: place.address, items: menu, paid: await alreadyPaid(deps, o) },
+      body: {
+        placeName: prettyName(place.name),
+        address: place.address,
+        items: menu,
+        realMenu: REAL_MENU_PLACES.has(place.id),
+        paid: await alreadyPaid(deps, o),
+      },
     };
   }
 

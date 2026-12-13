@@ -1,5 +1,5 @@
-// Sample menus for the order-ahead page. We wrote these items and prices ourselves.
-// They are not the restaurants' real menus. The page labels them "Sample menu".
+// Menus for the order-ahead page. RH Guesthouse uses its real menu (see below).
+// We wrote the other menus ourselves. They are not the restaurants' real menus.
 // The server owns the prices: the phone sends item ids and quantities only.
 
 export interface MenuItem {
@@ -31,13 +31,17 @@ const DEFAULT_MENU: MenuItem[] = [
 
 /** Menus by place id. A partner without an entry gets DEFAULT_MENU. */
 const MENUS: Record<string, MenuItem[]> = {
-  // The Dining Room / The Champagne & Caviar Bar at RH Guesthouse
+  // The Champagne & Caviar Bar at RH Guesthouse. Real items and prices from the bar's menu PDF,
+  // read with String on Dec 13, 2026: https://images.restorationhardware.com/media/menus/GHNY_CCB_New.pdf
   "nyc-50102230": [
-    { id: "champagne-glass", name: "Glass of Champagne", priceCents: 3200 },
-    { id: "caviar-30g", name: "Caviar service, 30 g", priceCents: 14500 },
-    { id: "lobster-roll", name: "Lobster roll", priceCents: 4200 },
-    { id: "truffle-fries", name: "Truffle fries", priceCents: 1800 },
-    { id: "shrimp-cocktail", name: "Shrimp cocktail", priceCents: 2600 },
+    { id: "champagne-lassalle-glass", name: "J. Lassalle 'Preference' Brut 1er Cru NV, glass", priceCents: 3000 },
+    { id: "caviar-ossetra-royal-30g", name: "Petrossian Ossetra Royal caviar service, 30 g", priceCents: 11500 },
+    { id: "caviar-rolls-lobster-2", name: "Lobster caviar rolls, 2", priceCents: 4000 },
+    { id: "caviar-cones-toro-2", name: "Toro caviar cones, 2", priceCents: 4500 },
+    { id: "lobster-roll", name: "Lobster roll", priceCents: 3600 },
+    { id: "potato-parisian", name: "The Parisian petite baked potato, with caviar", priceCents: 2600 },
+    { id: "oysters-half-dozen", name: "Oysters, half dozen", priceCents: 3000 },
+    { id: "steak-frites", name: "Steak frites", priceCents: 5400 },
   ],
   "nyc-50071506": FRENCH, // St. Tropez
   "nyc-50110272": FRENCH, // Le B
@@ -66,6 +70,9 @@ const MENUS: Record<string, MenuItem[]> = {
     { id: "key-lime", name: "Key lime pie", priceCents: 1000 },
   ],
 };
+
+/** Places whose menu comes from the restaurant itself. Their page says "Restaurant menu", not "Sample menu". */
+export const REAL_MENU_PLACES = new Set(["nyc-50102230"]);
 
 export function menuFor(placeId: string): MenuItem[] {
   return MENUS[placeId] ?? DEFAULT_MENU;

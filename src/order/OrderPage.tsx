@@ -115,9 +115,15 @@ export function OrderPage() {
       <h1 className="order__title">{menu.placeName}</h1>
       <p className="order__address">{menu.address}</p>
       <div className="order__note">
-        <Badge tone="info" title="We wrote these items and prices for the demo. They are not the restaurant's menu.">
-          Sample menu
-        </Badge>
+        {menu.realMenu ? (
+          <Badge tone="info" title="Items and prices from the restaurant's own menu.">
+            Restaurant menu
+          </Badge>
+        ) : (
+          <Badge tone="info" title="We wrote these items and prices for the demo. They are not the restaurant's menu.">
+            Sample menu
+          </Badge>
+        )}
         <Badge tone="warning" title="Bilt Checkout staging. Use a test card. No real money moves.">
           Test payment
         </Badge>

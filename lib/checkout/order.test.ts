@@ -54,7 +54,7 @@ describe("order: menu", () => {
     const { deps } = setup();
     const res = await handleOrder(deps, "GET", { offer: "o-abc" });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ placeName: expect.stringContaining("Rh Guesthouse"), paid: false });
+    expect(res.body).toMatchObject({ placeName: expect.stringContaining("Rh Guesthouse"), realMenu: true, paid: false });
     expect((res.body as { items: unknown[] }).items.length).toBeGreaterThan(2);
   });
   it("hides an unknown or old offer", async () => {
@@ -70,7 +70,7 @@ describe("order: pay", () => {
     const res = await handleOrder(deps, "POST", {
       action: "pay",
       offer: "o-abc",
-      items: [{ id: "lobster-roll", quantity: 2 }, { id: "truffle-fries", quantity: 1 }],
+      items: [{ id: "lobster-roll", quantity: 2 }, { id: "oysters-half-dozen", quantity: 1 }],
     });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ payUrl: expect.stringContaining("staging.biltrewards.com") });
@@ -78,8 +78,8 @@ describe("order: pay", () => {
     expect(sent.customerId).toBe("web_1");
     expect(sent.orderId.startsWith("o-abc_")).toBe(true);
     expect(sent.items).toEqual([
-      { skuId: "lobster-roll", title: "Lobster roll", quantity: 2, unitPriceCents: 4200 },
-      { skuId: "truffle-fries", title: "Truffle fries", quantity: 1, unitPriceCents: 1800 },
+      { skuId: "lobster-roll", title: "Lobster roll", quantity: 2, unitPriceCents: 3600 },
+      { skuId: "oysters-half-dozen", title: "Oysters, half dozen", quantity: 1, unitPriceCents: 3000 },
     ]);
     expect(sent.successUrl).toBe("https://site.test/order?offer=o-abc&paid=1");
     expect(sent.cancelUrl).toBe("https://site.test/order?offer=o-abc");
