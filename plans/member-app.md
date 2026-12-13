@@ -1,6 +1,6 @@
 # Member app
 
-Owner: Diana. Status: approved by Diana, Sat Dec 12. Task 1 in progress.
+Owner: Diana. Status: tasks 1 to 6 built and on main (Sat Dec 12, about 7:45 p.m.). Next session: read "Handoff" first.
 Source of truth: `docs/DESIGN.md`, sections "Recommendation and prediction logic", "Location design" and "Screens and user experience".
 
 ## Goal
@@ -211,6 +211,36 @@ Test on a real iPhone and a real Android before Sat 9 p.m.
 - What are the values for `V_POINT` and `NUDGE_THRESHOLD_CENTS`? Guess: 1.5 cents for each point and 300 cents.
 - For a place with null hours, is "treat as open, show Hours unknown" correct?
 - Should the place list show the offer before a nudge? The contract has no offer on a place. A contract change would need a PR from Rasul.
+
+## Handoff (Sat Dec 12, about 7:45 p.m.)
+
+Start here in a new session.
+
+### State
+
+- Tasks 1 to 6 are on main. `npm run check` passes (199 tests at commit c5f73e4).
+- iPhone walk tested (accuracy 13 to 21 m). Android: no device on the team. Not tested. Guess: it works, because the code uses only standard browser features.
+- Rasul loaded 11 real partners (commit f9123d5): rates 1x to 4x, no perks, no hours. `/api/places` still serves fakes until `FAKE_PLACES=false`.
+- `/api/event` (Bek) is not on main. The app falls back to `src/member/fixtures.ts` on a 404.
+- `.claude/launch.json` is a local preview config. It is not committed.
+
+### Open decisions for Diana (recommendation first)
+
+1. Point value and nudge threshold. Recommend: keep 1.5 cents and $3. With a 4x dining card, 6 of 11 real partners pass $3 (St. Tropez $6.00, Cappone's $4.20, La Devozione $4.20, Le B $3.75, Serafina $3.15, Stafili $3.00). At 2 cents, 7 of 11 pass. Without a card, only St. Tropez passes. Link the 4x demo card for the filmed walk. Ask Bilt staff for a point value.
+2. List order. Recommend: keep the design formula. Sorting strictly by dollars removes most re-sorting while walking, because a place value does not change with position. Option: add a line "Sorted by value and how close it is" (about 5 minutes).
+3. Unknown hours. Recommend: keep "count as open" and ask Rasul to add hours for the 11 partners. Counting them as closed hides every real place.
+
+### Next steps
+
+- Diana: film the walk before 9 p.m. (Demo mode: delete route, walk, export). Recheck map colors on the iPhone (close the tab, reopen).
+- Code, small: add "New American" and "Greek" to `S_HAT_CENTS_BY_CUISINE` in `src/lib/ranking.ts` (they fall back to $25 now).
+- Code, after decisions: the list-order line, if approved.
+- Stretch before the 1 a.m. freeze: daily nudge limit (default 3) first, then walk mode, then dollars or points.
+
+### Requests to send
+
+- Rasul: hours for the 11 partners. Set `FAKE_PLACES=false` when ready (tell the team first). Turn off the "Powered by Netlify" badge, which covers "Don't ask here" in the pop-up.
+- Bek: ship `/api/event` with the contract shape. Confirm the demo member id (`m1` is a guess). Make sure the daily limit does not block the pop-up in a replay.
 
 ## Progress
 
