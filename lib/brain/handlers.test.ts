@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EventResponse, Member, Offer, OfferRule, Place, ResultsResponse, SuggestionsResponse, Visit } from "../contract";
 import { handleEvent, handleInboundText, handleResults, handleSuggestions, type Deps } from "./handlers";
 import { createSpectrumSender, MockSender, normalizePhone, type SpectrumModule } from "./photon";
+import { fakeResultsResponse } from "../fakes";
 import { MemoryRepo } from "./repo";
 import { signSpectrumBody, verifySpectrumSignature } from "./signature";
 
@@ -159,19 +160,47 @@ describe("handleSuggestions and handleResults", () => {
     expect((await handleResults(deps, null)).status).toBe(400);
     expect((await handleResults(deps, "p1")).status).toBe(400);
   });
+  const sent = (id: string, memberId: string, sentAt: string, spend: number | null): Offer => ({
+    id,
+    rule_id: "r1",
+    member_id: memberId,
+    sent_at: sentAt,
+    channel: "in_app",
+    redeemed_at: spend === null ? null : sentAt,
+    spend_cents: spend,
+    simulated: true,
+  });
   it("totals offers for each rule and day", async () => {
     const offers: Offer[] = [
-      { id: "a", rule_id: "r1", member_id: "m1", sent_at: NOW.toISOString(), channel: "in_app", redeemed_at: NOW.toISOString(), spend_cents: 3000, simulated: true },
-      { id: "b", rule_id: "r1", member_id: "m2", sent_at: NOW.toISOString(), channel: "in_app", redeemed_at: null, spend_cents: null, simulated: true },
-      { id: "c", rule_id: "r1", member_id: "m3", sent_at: daysAgo(1), channel: "in_app", redeemed_at: null, spend_cents: null, simulated: true },
+      sent("a", "m1", NOW.toISOString(), 3000),
+      ...["m2", "m3", "m4", "m5"].map((m, i) => sent(`b${i}`, m, NOW.toISOString(), null)),
+      ...["m1", "m2", "m3", "m4", "m5", "m6"].map((m, i) => sent(`c${i}`, m, daysAgo(1), i === 0 ? 2000 : null)),
     ];
     const { deps } = setup({ offers });
     const body = (await handleResults(deps, place.id)).body as ResultsResponse;
     expect(body.rows).toEqual([
-      { rule_id: "r1", day: "2026-12-09", sent: 2, redeemed: 1, spend_cents: 3000, cost_cents: 600 },
-      { rule_id: "r1", day: "2026-12-08", sent: 1, redeemed: 0, spend_cents: 0, cost_cents: 0 },
+      { rule_id: "r1", day: "2026-12-09", sent: 5, redeemed: 1, spend_cents: 3000, cost_cents: 600 },
+      { rule_id: "r1", day: "2026-12-08", sent: 6, redeemed: 1, spend_cents: 2000, cost_cents: 600 },
     ]);
     expect(JSON.stringify(body)).not.toMatch(/member/);
+  });
+  it("hides a rule and day with fewer than 5 members", async () => {
+    const offers: Offer[] = [
+      ...["m1", "m2", "m3", "m4"].map((m, i) => sent(`a${i}`, m, NOW.toISOString(), 1000)),
+      ...["m1", "m2", "m3", "m4", "m5"].map((m, i) => sent(`b${i}`, m, daysAgo(1), null)),
+    ];
+    const { deps } = setup({ offers });
+    const body = (await handleResults(deps, place.id)).body as ResultsResponse;
+    expect(body.rows.map((r) => r.day)).toEqual(["2026-12-08"]);
+  });
+  it("counts members, not offers: 5 offers to 4 members stay hidden", async () => {
+    const offers: Offer[] = ["m1", "m2", "m3", "m4", "m4"].map((m, i) => sent(`a${i}`, m, NOW.toISOString(), null));
+    const { deps } = setup({ offers });
+    const body = (await handleResults(deps, place.id)).body as ResultsResponse;
+    expect(body.rows).toEqual([]);
+  });
+  it("keeps the fake results free of small groups", () => {
+    expect(fakeResultsResponse.rows.every((r) => r.sent >= 5)).toBe(true);
   });
 });
 

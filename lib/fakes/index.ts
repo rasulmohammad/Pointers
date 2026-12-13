@@ -171,6 +171,7 @@ export const fakeSuggestionsResponse: SuggestionsResponse = {
 export const fakeResultsResponse: ResultsResponse = {
   merchant_id: "p1",
   rows: [
-    { rule_id: "r1", day: "2026-12-12", sent: 2, redeemed: 1, spend_cents: 3900, cost_cents: 250 },
+    // At least 5 sent: merchants never see a group under 5 members.
+    { rule_id: "r1", day: "2026-12-12", sent: 6, redeemed: 2, spend_cents: 7800, cost_cents: 500 },
   ],
 };

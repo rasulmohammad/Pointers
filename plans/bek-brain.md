@@ -47,7 +47,7 @@ The backend that predicts and decides, as typed in `lib/contract.ts`:
 
 - No endpoint saves a member, a phone number or the text opt-in. The setup screen needs one, for example `POST /members`. Until then the demo phone number must be put in the database by hand.
 - `EventRequest` has no spend amount for `visited`. The server estimates spend from the merchant average check.
-- `ResultRow` cannot hide small groups. Rows with fewer than 5 sent are still returned.
+- Fixed Sat Dec 12: `GET /api/results` hides a rule and day sent to fewer than 5 members. No contract change.
 
 ## Photon facts (checked in the Photon docs on Dec 12)
 

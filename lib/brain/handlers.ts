@@ -9,7 +9,7 @@ import type {
   SuggestionsResponse,
   Visit,
 } from "../contract";
-import { DIRECTIONS_WINDOW_MIN, REDEEM_WINDOW_HOURS } from "./assumptions";
+import { DIRECTIONS_WINDOW_MIN, MIN_GROUP_SIZE, REDEEM_WINDOW_HOURS } from "./assumptions";
 import { decideNudge } from "./decide";
 import { normalizePhone, type TextSender } from "./photon";
 import { applyReply, parseReply } from "./replies";
@@ -169,10 +169,14 @@ export async function handleResults(deps: Deps, merchantId: string | null): Prom
   if (!place) return fail(400, "merchant must be a known place ID");
   const list = await deps.repo.listMerchantOffers(place.id);
   const rows = new Map<string, ResultRow>();
+  const membersByRow = new Map<string, Set<string>>();
   for (const { offer, rule } of list) {
     const day = localParts(new Date(offer.sent_at)).dayKey;
     const key = `${rule.id}|${day}`;
     const row = rows.get(key) ?? { rule_id: rule.id, day, sent: 0, redeemed: 0, spend_cents: 0, cost_cents: 0 };
+    const members = membersByRow.get(key) ?? new Set<string>();
+    members.add(offer.member_id);
+    membersByRow.set(key, members);
     row.sent += 1;
     if (offer.redeemed_at) {
       row.redeemed += 1;
@@ -182,7 +186,9 @@ export async function handleResults(deps: Deps, merchantId: string | null): Prom
     rows.set(key, row);
   }
   // Rows hold totals only. They never hold a member ID.
-  const sorted = [...rows.values()].sort((a, b) => b.day.localeCompare(a.day) || a.rule_id.localeCompare(b.rule_id));
+  // A row with fewer than 5 members is not shown. docs/DESIGN.md: merchants never see small groups.
+  const shown = [...rows].filter(([key]) => membersByRow.get(key)!.size >= MIN_GROUP_SIZE).map(([, row]) => row);
+  const sorted = shown.sort((a, b) => b.day.localeCompare(a.day) || a.rule_id.localeCompare(b.rule_id));
   return { status: 200, body: { merchant_id: place.id, rows: sorted } };
 }
 
