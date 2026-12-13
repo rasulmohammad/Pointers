@@ -48,6 +48,52 @@ interface MapViewProps {
   onSelectPlace?: (id: string) => void;
 }
 
+/** Map event fired when the member taps a pin. */
+const PIN_SELECT = "pinselect";
+
+/**
+ * Tap areas: an invisible circle around each pin, about a fingertip wide,
+ * so a tap on a phone hits the pin as easily as a mouse click.
+ * A tap selects the place and moves the map to center the pin.
+ * The top place is last, so it wins where two areas overlap.
+ */
+function PinTapAreas({
+  places,
+  fill,
+  onSelectPlace,
+}: {
+  places: readonly MapPlace[];
+  fill: string;
+  onSelectPlace?: (id: string) => void;
+}) {
+  const map = useMap();
+  const select = (p: MapPlace) => {
+    map.fire(PIN_SELECT);
+    map.panTo([p.lat, p.lng], { animate: true });
+    onSelectPlace?.(p.id);
+  };
+  return (
+    <>
+      {[...places]
+        .sort((a, b) => Number(a.top) - Number(b.top))
+        .map((p) => (
+          <CircleMarker
+            key={`${p.id}-tap`}
+            center={[p.lat, p.lng]}
+            radius={TAP_RADIUS}
+            pathOptions={{ stroke: false, fillColor: fill, fillOpacity: 0, className: "member-map__tap" }}
+            eventHandlers={{ click: () => select(p) }}
+          >
+            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css. */}
+            <Tooltip direction="top" offset={[0, -pinRadius(p) - 4]} opacity={1} className="ui-map-tip">
+              {p.name}
+            </Tooltip>
+          </CircleMarker>
+        ))}
+    </>
+  );
+}
+
 /** Moves the map to follow the dot, and stops following when the member drags the map. */
 function FollowDot({ position }: { position: GeoPoint | null }) {
   const map = useMap();
@@ -57,9 +103,12 @@ function FollowDot({ position }: { position: GeoPoint | null }) {
     const onDrag = () => {
       following.current = false;
     };
+    // A drag or a pin tap means the member looks elsewhere: stop moving the map to the dot.
     map.on("dragstart", onDrag);
+    map.on(PIN_SELECT, onDrag);
     return () => {
       map.off("dragstart", onDrag);
+      map.off(PIN_SELECT, onDrag);
     };
   }, [map]);
 
@@ -122,27 +171,7 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
           }}
         />
       ))}
-      {/*
-        Tap areas: an invisible circle around each pin, about a fingertip wide,
-        so a tap on a phone hits the pin as easily as a mouse click.
-        The top place is last, so it wins where two areas overlap.
-      */}
-      {[...places]
-        .sort((a, b) => Number(a.top) - Number(b.top))
-        .map((p) => (
-          <CircleMarker
-            key={`${p.id}-tap`}
-            center={[p.lat, p.lng]}
-            radius={TAP_RADIUS}
-            pathOptions={{ stroke: false, fillColor: c.bg, fillOpacity: 0, className: "member-map__tap" }}
-            eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
-          >
-            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css. */}
-            <Tooltip direction="top" offset={[0, -pinRadius(p) - 4]} opacity={1} className="ui-map-tip">
-              {p.name}
-            </Tooltip>
-          </CircleMarker>
-        ))}
+      <PinTapAreas places={places} fill={c.bg} onSelectPlace={onSelectPlace} />
       {position && (
         <>
           <Circle
