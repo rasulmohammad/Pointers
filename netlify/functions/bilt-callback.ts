@@ -5,7 +5,7 @@ import type { BiltIdentity, BiltTokens } from "../../lib/bilt/types";
 
 // GET /callback. Bilt sends the browser here after sign-in.
 // Bilt accepts only http://localhost:45454/callback, so this works only under `netlify dev --port 45454`.
-// Swaps the code for tokens, saves the member, starts a session, reads the Bilt data, then opens /account.
+// Swaps the code for tokens, saves the member, starts a session, reads the Bilt data, then opens the app (the location step).
 
 const back = (reason: string, extra?: string) => {
   const headers = new Headers({ location: `/?bilt_error=${encodeURIComponent(reason)}`, "cache-control": "no-store" });
@@ -57,7 +57,7 @@ export default async (req: Request): Promise<Response> => {
     logError("bilt callback: sync", err);
   }
 
-  const headers = new Headers({ location: "/account", "cache-control": "no-store" });
+  const headers = new Headers({ location: "/", "cache-control": "no-store" });
   headers.append("set-cookie", clearCookie(OAUTH_COOKIE));
   headers.append("set-cookie", sessionCookie(sessionId));
   return new Response(null, { status: 302, headers });

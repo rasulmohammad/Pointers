@@ -156,7 +156,6 @@ export function MemberApp() {
       try {
         await demoLogIn();
         signedIn(await getMe());
-        openAccount(true);
       } catch {
         setAuthError(DEMO_ERROR);
       } finally {
@@ -171,7 +170,6 @@ export function MemberApp() {
           await codeLogIn(phone, code);
           signedIn(await getMe());
           setCodeOpen(false);
-          openAccount(true);
         } catch (err) {
           setAuthError(err instanceof Error ? err.message : "Could not sign in.");
         } finally {
