@@ -49,22 +49,47 @@ interface MapViewProps {
   /** The picked place. When `focusSeq` changes, the map moves to center it and stops following the member. */
   focusId?: string | null;
   focusSeq?: number;
+  /** Px at the bottom of the map that a sheet covers. Centering then uses the visible part above it. */
+  bottomInset?: number;
+}
+
+/** Pans so that `ll` sits in the middle of the part of the map that the bottom sheet does not cover. */
+function panVisible(map: L.Map, ll: L.LatLngExpression, bottomInset: number) {
+  if (!bottomInset) {
+    map.panTo(ll, { animate: true });
+    return;
+  }
+  const z = map.getZoom();
+  const target = map.project(ll, z).add([0, bottomInset / 2]);
+  map.panTo(map.unproject(target, z), { animate: true });
 }
 
 /** Map event fired when the member picks a place (pin, list or pop-up). */
 const PLACE_FOCUS = "placefocus";
 
 /** Moves the map to center the picked place each time `seq` changes. */
-function FocusPlace({ places, id, seq }: { places: readonly MapPlace[]; id: string | null; seq: number }) {
+function FocusPlace({
+  places,
+  id,
+  seq,
+  inset,
+}: {
+  places: readonly MapPlace[];
+  id: string | null;
+  seq: number;
+  inset: number;
+}) {
   const map = useMap();
   const placesRef = useRef(places);
   placesRef.current = places;
+  const insetRef = useRef(inset);
+  insetRef.current = inset;
   useEffect(() => {
     if (!seq || !id) return;
     const p = placesRef.current.find((x) => x.id === id);
     if (!p) return;
     map.fire(PLACE_FOCUS);
-    map.panTo([p.lat, p.lng], { animate: true });
+    panVisible(map, [p.lat, p.lng], insetRef.current);
   }, [map, id, seq]);
   return null;
 }
@@ -114,7 +139,7 @@ function PinTapAreas({
  * Moves the map to follow the dot. A drag or a picked place stops it.
  * Then a round return button shows: it moves the map to the dot and starts following again.
  */
-function FollowDot({ position }: { position: GeoPoint | null }) {
+function FollowDot({ position, inset }: { position: GeoPoint | null; inset: number }) {
   const map = useMap();
   const [following, setFollowing] = useState(true);
   const button = useRef<HTMLButtonElement>(null);
@@ -132,9 +157,9 @@ function FollowDot({ position }: { position: GeoPoint | null }) {
 
   useEffect(() => {
     if (position && following) {
-      map.panTo([position.lat, position.lng], { animate: true });
+      panVisible(map, [position.lat, position.lng], inset);
     }
-  }, [map, position, following]);
+  }, [map, position, following, inset]);
 
   // A tap on the button must not also tap or drag the map under it.
   useEffect(() => {
@@ -194,6 +219,7 @@ export function MapView({
   onSelectPlace,
   focusId = null,
   focusSeq = 0,
+  bottomInset = 0,
 }: MapViewProps) {
   const c = useMapColors();
   return (
@@ -238,8 +264,8 @@ export function MapView({
           />
         </>
       )}
-      <FollowDot position={position} />
-      <FocusPlace places={places} id={focusId} seq={focusSeq} />
+      <FollowDot position={position} inset={bottomInset} />
+      <FocusPlace places={places} id={focusId} seq={focusSeq} inset={bottomInset} />
     </MapContainer>
   );
 }

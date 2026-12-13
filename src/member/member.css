@@ -164,3 +164,40 @@
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* ---------- Full-screen map with the list in a bottom sheet (nearby screen) ---------- */
+
+.member--map-sheet {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.member__map--full {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  border-bottom: 0;
+}
+
+.member__map--full .leaflet-container {
+  height: 100%;
+}
+
+/* Map credits and the return button ride above the sheet. --sheet-offset comes from BottomSheet. */
+.member__map--full .leaflet-bottom {
+  bottom: var(--sheet-offset, 0px);
+}
+
+.member__map--full .member-map__back {
+  bottom: calc(var(--sheet-offset, 0px) + var(--space-6));
+}
+
+.member__body--sheet {
+  padding: 0;
+}
+
+/* A row scrolled into view inside the sheet stops just under the sheet header. */
+.member__body--sheet .member-list__row {
+  scroll-margin-top: var(--space-2);
+}
