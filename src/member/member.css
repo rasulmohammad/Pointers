@@ -55,33 +55,6 @@
   align-self: flex-start;
 }
 
-/* ---------- Map ---------- */
-
-/* "You are here" dot. Blue is the common map convention for the member's own position.
-   It uses the info token because brand.md has no map-dot token. */
-.member-dot {
-  stroke: var(--color-bg);
-  fill: var(--color-info);
-}
-
-.member-dot-accuracy {
-  stroke: var(--color-info);
-  fill: var(--color-info);
-}
-
-.member-pin {
-  stroke: var(--color-bg);
-  fill: var(--color-accent);
-}
-
-.member-pin--top {
-  stroke: var(--color-text);
-}
-
-.member-pin--closed {
-  fill: var(--color-border);
-}
-
 .member-list__row--selected .ui-card {
   outline: var(--focus-ring);
   outline-offset: 2px;

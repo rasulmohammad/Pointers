@@ -1,5 +1,5 @@
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from "react-leaflet";
 import type { GeoPoint } from "./location";
 import "./member.css";
@@ -48,12 +48,31 @@ function FollowDot({ position }: { position: GeoPoint | null }) {
   return null;
 }
 
-// Leaflet draws SVG attributes, which cannot read CSS variables. Colors come from classes in member.css.
-function pinClass(p: MapPlace): string {
-  return ["member-pin", p.top && "member-pin--top", p.closed && "member-pin--closed"].filter(Boolean).join(" ");
+/**
+ * Reads a brand token (docs/brand.md) from the page. Leaflet writes colors as SVG attributes,
+ * and iOS Safari did not apply class-based colors to them (the shapes showed Leaflet's default blue).
+ * So the map passes the token values to Leaflet directly.
+ */
+function token(name: string, fallback: string): string {
+  if (typeof document === "undefined") return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+function useMapColors() {
+  return useMemo(
+    () => ({
+      bg: token("--color-bg", "#ffffff"),
+      text: token("--color-text", "#111111"),
+      accent: token("--color-accent", "#0b7a4b"),
+      closed: token("--color-border", "#6b6b6b"),
+      me: token("--color-info", "#1a3f99"),
+    }),
+    [],
+  );
 }
 
 export function MapView({ position, places = [], height = 280, onSelectPlace }: MapViewProps) {
+  const c = useMapColors();
   return (
     <MapContainer
       center={position ? [position.lat, position.lng] : START_CENTER}
@@ -71,7 +90,13 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
           key={p.id}
           center={[p.lat, p.lng]}
           radius={p.top ? 11 : 7}
-          pathOptions={{ className: pinClass(p), weight: 2, fillOpacity: 1 }}
+          pathOptions={{
+            color: p.top ? c.text : c.bg,
+            fillColor: p.closed ? c.closed : c.accent,
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 1,
+          }}
           eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
         />
       ))}
@@ -80,12 +105,12 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
           <Circle
             center={[position.lat, position.lng]}
             radius={position.accuracy}
-            pathOptions={{ className: "member-dot-accuracy", weight: 1, fillOpacity: 0.12 }}
+            pathOptions={{ color: c.me, fillColor: c.me, weight: 1, opacity: 0.4, fillOpacity: 0.08, interactive: false }}
           />
           <CircleMarker
             center={[position.lat, position.lng]}
             radius={8}
-            pathOptions={{ className: "member-dot", weight: 3, fillOpacity: 1 }}
+            pathOptions={{ color: c.bg, fillColor: c.me, weight: 3, opacity: 1, fillOpacity: 1, interactive: false }}
           />
         </>
       )}

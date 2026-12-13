@@ -271,6 +271,14 @@ Test on your end: open the app, walk toward a partner. The pop-up shows one time
 
 Test on your end: before the filmed walk, open "Demo mode" and delete the old route. Walk with location on. Export the route. Tap "Replay 2x". The same pop-up shows.
 
+### Sat Dec 12, 7:01 p.m., iPhone walk (Meatpacking, Washington St)
+
+- GPS: accuracy 14 to 21 m, 160 updates in about 3 minutes. The dot matched Google Maps (837 Washington St).
+- Pop-up showed for Ruby's (fake). "Ahead" badges changed with the walking direction.
+- Bug: on iOS Safari, pins and the dot showed in Leaflet's default bright blue. Class-based SVG colors did not apply. Fix: `MapView` passes token colors to Leaflet directly.
+- The accuracy circle looks very large when the member zooms in. It now has a lighter fill.
+- Request for Rasul (Netlify settings): the "Powered by Netlify" badge covers the "Don't ask here" button in the pop-up.
+
 ### File requests (send to Rasul, both done in PR #1)
 
 1. File: `package.json`, `package-lock.json`.
