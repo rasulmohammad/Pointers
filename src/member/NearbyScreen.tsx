@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, NudgePopup, PlaceListSkeleton, Toggle } from "../ui/components";
-import { estimateBiltPoints } from "../ui/points";
+import { Button, PlaceListSkeleton, Toggle } from "../ui/components";
 import { BottomSheet, sheetInset, type SheetStop } from "../ui/BottomSheet";
 import { LoadError, LocationFallback, NothingNearby, WhichPlace } from "../ui/states";
 import { DemoControls } from "./DemoControls";
@@ -8,7 +7,6 @@ import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
 import { LOW_ACCURACY_METRES, visibleRows, whichPlaceChoices } from "./nearby";
-import { nudgeWhere } from "./nudges";
 import type { StoredSetup } from "./setupStore";
 import { QUICK_PICKS, findSpot } from "./spots";
 import type { LiveLocation } from "./useLiveLocation";
@@ -55,7 +53,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
     linkedCardIds: setup.cardIds,
   });
 
-  const { nudge, close, dontAskHere, replies, textCheck } = useNudges({ ranked, here });
+  const { replies, textCheck } = useNudges({ ranked, here });
 
   const { status, position, error, updates, start } = location;
 
@@ -115,14 +113,6 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
     location.stop();
     setManualSpot(spot.name);
     setManualPosition(spot.lat, spot.lng);
-  };
-
-  const showMe = () => {
-    if (!nudge) return;
-    const id = nudge.place.place.id;
-    select(id);
-    close();
-    scrollToRow(id);
   };
 
   return (
@@ -245,17 +235,6 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
           <DemoControls onStopLive={location.stop} replies={replies} textCheck={textCheck} />
         </div>
       </BottomSheet>
-
-      <NudgePopup
-        open={nudge !== null}
-        placeName={nudge?.place.place.name ?? ""}
-        message={nudge?.message ?? ""}
-        points={nudge ? estimateBiltPoints(nudge.place.place.cuisine, nudge.place.place.partner?.bilt_points_rate ?? null) : 0}
-        whereText={nudge ? nudgeWhere(nudge.place) : ""}
-        onShowMe={showMe}
-        onNotNow={close}
-        onDontAskHere={dontAskHere}
-      />
     </main>
   );
 }

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Member, Offer, OfferRule, Place, Visit } from "../contract";
-import { decideNudge, isQuietHours, type DecideInput } from "./decide";
+import type { Member, Offer, OfferRule, Partner, Place, Visit } from "../contract";
+import { decideNudge, isQuietHours, partnerRule, type DecideInput } from "./decide";
 import { nudgeLimits } from "./assumptions";
 import { memberGroups } from "./groups";
 import { applyReply, parseReply } from "./replies";
 import { merchantStats, describeHours } from "./stats";
 import { computeSuggestions } from "./suggestions";
 import { formatClock, isPlaceOpen, localParts, makeLocalDate } from "./time";
-import { composeBody, dollars, offerPhrase, prettyName, templateBody, validateBody } from "./wording";
+import { composeBody, dollars, offerPhrase, partnerBody, prettyName, templateBody, validateBody } from "./wording";
 
 // Wednesday 9 Dec 2026, 12:30 in New York (17:30 UTC, winter time).
 const NOW = new Date("2026-12-09T17:30:00Z");
@@ -251,6 +251,53 @@ describe("decideNudge", () => {
   });
 });
 
+describe("decideNudge for a Bilt partner", () => {
+  const partner: Partner = {
+    place_id: place.id,
+    bilt_points_rate: 4,
+    perk: null,
+    perk_value_cents: 0,
+    accepts_bilt_cash: true,
+    confirmed: true,
+    source_url: null,
+  };
+  const texting = member("m1", { opted_in_texts: true, phone: "+15551230000", simulated: false });
+
+  it("texts the points rate when the partner has no offer rule", () => {
+    const d = decideNudge(input({ partner, rules: [], member: texting }));
+    expect(d).toMatchObject({ nudge: true, reason: "nudged", channel: "photon_text" });
+    expect(d.rule).toMatchObject({ id: "pts_nyc-1", merchant_id: "nyc-1", offer_type: "bonus_points", offer_value: "4x" });
+  });
+  it("lets a 1x partner in, even below the value floor", () => {
+    const d = decideNudge(input({ partner: { ...partner, bilt_points_rate: 1 }, rules: [], valueCents: 50 }));
+    expect(d.nudge).toBe(true);
+    expect(d.rule?.offer_value).toBe("1x");
+  });
+  it("uses the partner rule when no merchant rule passes", () => {
+    expect(decideNudge(input({ partner, memberVisits: [] })).rule?.id).toBe("pts_nyc-1");
+  });
+  it("keeps a merchant rule that passes", () => {
+    expect(decideNudge(input({ partner })).rule?.id).toBe("r1");
+  });
+  it("still respects quiet hours, member limits and closed places", () => {
+    expect(decideNudge(input({ partner, rules: [], now: new Date("2026-12-10T02:30:00Z") })).reason).toBe("quiet_hours");
+    const many = [offer({ id: "a" }), offer({ id: "b" }), offer({ id: "c" })];
+    expect(decideNudge(input({ partner, rules: [], memberOffers: many })).reason).toBe("member_limit_reached");
+    const closed = { ...place, hours: { wed: [{ open: "17:00", close: "22:00" }] } };
+    expect(decideNudge(input({ partner, rules: [], place: closed })).reason).toBe("place_closed");
+  });
+  it("has a 7-day cooldown for the partner rule", () => {
+    const sent = offer({ rule_id: "pts_nyc-1", sent_at: daysAgo(3) });
+    expect(decideNudge(input({ partner, rules: [], memberOffers: [sent] })).reason).toBe("rule_cooldown");
+  });
+  it("still needs a rule at a place that is not a partner", () => {
+    expect(decideNudge(input({ partner: null, rules: [] })).reason).toBe("no_active_rule");
+  });
+  it("builds a paused rule, so it never shows as a merchant rule", () => {
+    expect(partnerRule(partner, NOW.toISOString())).toMatchObject({ status: "paused", offer_cost_cents: 0 });
+  });
+});
+
 describe("suggestions", () => {
   const members: Member[] = [];
   const visits: Visit[] = [];
@@ -295,6 +342,17 @@ describe("wording", () => {
     expect(offerPhrase({ offer_type: "bonus_points", offer_value: "500" })).toBe("500 bonus points");
     expect(offerPhrase({ offer_type: "discount", offer_value: "10" })).toBe("10% off");
     expect(dollars(450)).toBe("$4.50");
+  });
+  it("writes a points rate as Bilt points", () => {
+    expect(offerPhrase({ offer_type: "bonus_points", offer_value: "4x" })).toBe("4x Bilt points");
+  });
+  it("words a partner text with the points rate and no AI", async () => {
+    const pctx = { ...ctx, place: { name: "LA DEVOZIONE" }, rule: { offer_type: "bonus_points" as const, offer_value: "4x" } };
+    expect(partnerBody(pctx)).toBe("Near you: La Devozione. Earn 4x Bilt points here today.");
+    const f = (() => {
+      throw new Error("must not call");
+    }) as unknown as typeof fetch;
+    expect(await composeBody(pctx, { FAKE_AI: "false", ANTHROPIC_API_KEY: "k" }, f)).toEqual({ body: partnerBody(pctx), source: "template" });
   });
   it("rejects a body that loses a fact or adds a link or opt-out", () => {
     expect(validateBody("Visit Ruby's for a free dessert until 5 PM.", ctx)).toBe(false); // no $4

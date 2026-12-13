@@ -1,4 +1,4 @@
-import type { Channel, EventKind, Member, Offer, OfferRule, Place, TargetGroup, Visit } from "../contract";
+import type { Channel, EventKind, Member, Offer, OfferRule, Partner, Place, TargetGroup, Visit } from "../contract";
 import {
   GROUP_PRIORITY,
   LIVE_LIMITS,
@@ -29,6 +29,8 @@ export interface DecideInput {
   now: Date;
   /** From NUDGE_MODE. Without it, the live design rules apply. */
   limits?: NudgeLimits;
+  /** The Bilt partner record of this place. A partner always has its points rate to offer. */
+  partner?: Partner | null;
 }
 
 export interface Decision {
@@ -38,6 +40,29 @@ export interface Decision {
   rule: OfferRule | null;
   group: TargetGroup | null;
   channel: Channel | null;
+}
+
+/** The rule ID prefix for a Bilt partner points rule. */
+export const PARTNER_RULE_PREFIX = "pts_";
+
+/**
+ * The rule behind a text at a Bilt partner with no merchant rule: "Earn 4x Bilt points".
+ * It is paused, so the merchant console never lists it as an active merchant rule.
+ * An offer row needs a rule ID, so the server saves this rule before it saves the offer.
+ */
+export function partnerRule(partner: Partner, createdAt: string): OfferRule {
+  return {
+    id: PARTNER_RULE_PREFIX + partner.place_id,
+    merchant_id: partner.place_id,
+    target_group: "nearby_slow_hour",
+    offer_type: "bonus_points",
+    offer_value: `${partner.bilt_points_rate}x`,
+    offer_cost_cents: 0,
+    hours: { open: "00:00", close: "23:59" },
+    daily_limit: 0,
+    status: "paused",
+    created_at: createdAt,
+  };
 }
 
 const NO: Omit<Decision, "reason"> = { nudge: false, rule: null, group: null, channel: null };
@@ -63,7 +88,8 @@ const REASON_RANK = [
  */
 export function decideNudge(i: DecideInput): Decision {
   if (i.kind === "visited") return { ...NO, reason: "visit_recorded" };
-  if (i.valueCents < NUDGE_MIN_VALUE_CENTS) return { ...NO, reason: "value_too_low" };
+  // Every Bilt partner qualifies, 1x included. The value floor is for other places.
+  if (!i.partner && i.valueCents < NUDGE_MIN_VALUE_CENTS) return { ...NO, reason: "value_too_low" };
   const limits = i.limits ?? LIVE_LIMITS;
   if (limits.quietHours && isQuietHours(i.now)) return { ...NO, reason: "quiet_hours" };
 
@@ -71,7 +97,21 @@ export function decideNudge(i: DecideInput): Decision {
   const recent = i.memberOffers.filter((o) => new Date(o.sent_at).getTime() >= since).length;
   if (recent >= limits.maxNudges) return { ...NO, reason: "member_limit_reached" };
 
-  if (i.rules.length === 0) return { ...NO, reason: "no_active_rule" };
+  const channel: Channel = i.member.opted_in_texts && i.member.phone ? "photon_text" : "in_app";
+  const cooldown = i.now.getTime() - RULE_COOLDOWN_DAYS * DAY_MS;
+  const inCooldown = (ruleId: string) =>
+    limits.ruleLimits && i.memberOffers.some((o) => o.rule_id === ruleId && new Date(o.sent_at).getTime() >= cooldown);
+
+  // No merchant rule passes: a Bilt partner still offers its points rate.
+  const partnerFallback = (reason: string): Decision => {
+    if (!i.partner) return { ...NO, reason };
+    if (!isPlaceOpen(i.place.hours, i.now)) return { ...NO, reason: "place_closed" };
+    const rule = partnerRule(i.partner, i.now.toISOString());
+    if (inCooldown(rule.id)) return { ...NO, reason: "rule_cooldown" };
+    return { nudge: true, reason: "nudged", rule, group: null, channel };
+  };
+
+  if (i.rules.length === 0) return partnerFallback("no_active_rule");
 
   const nowMin = localParts(i.now).minutes;
   const ruleSorted = [...i.rules].sort((a, b) => GROUP_PRIORITY[b.target_group] - GROUP_PRIORITY[a.target_group]);
@@ -110,9 +150,7 @@ export function decideNudge(i: DecideInput): Decision {
       fail("not_in_target_group");
       continue;
     }
-    const cooldown = i.now.getTime() - RULE_COOLDOWN_DAYS * DAY_MS;
-    const repeated = i.memberOffers.some((o) => o.rule_id === rule.id && new Date(o.sent_at).getTime() >= cooldown);
-    if (limits.ruleLimits && repeated) {
+    if (inCooldown(rule.id)) {
       fail("rule_cooldown");
       continue;
     }
@@ -120,8 +158,7 @@ export function decideNudge(i: DecideInput): Decision {
       fail("daily_limit_reached");
       continue;
     }
-    const channel: Channel = i.member.opted_in_texts && i.member.phone ? "photon_text" : "in_app";
     return { nudge: true, reason: "nudged", rule, group: rule.target_group, channel };
   }
-  return { ...NO, reason: best };
+  return partnerFallback(best);
 }

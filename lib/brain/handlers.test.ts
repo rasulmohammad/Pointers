@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EventResponse, Member, Offer, OfferRule, Place, ResultsResponse, SuggestionsResponse, Visit } from "../contract";
+import type { EventResponse, Member, Offer, OfferRule, Partner, Place, ResultsResponse, SuggestionsResponse, Visit } from "../contract";
 import { handleEvent, handleInboundText, handleResults, handleSuggestions, type Deps } from "./handlers";
 import { createSpectrumSender, MockSender, normalizePhone, type SpectrumModule } from "./photon";
 import { fakeResultsResponse } from "../fakes";
@@ -54,9 +54,10 @@ const visit = (m: string, ago: number): Visit => ({
 });
 const lapsed = (m: string) => [visit(m, 30), visit(m, 40), visit(m, 50)];
 
-function setup(seed: { members?: Member[]; visits?: Visit[]; offers?: Offer[]; rules?: OfferRule[] } = {}) {
+function setup(seed: { members?: Member[]; visits?: Visit[]; offers?: Offer[]; rules?: OfferRule[]; partners?: Partner[] } = {}) {
   const repo = new MemoryRepo({
     places: [place],
+    partners: seed.partners ?? [],
     rules: seed.rules ?? [rule],
     members: seed.members ?? [member("m1", { opted_in_texts: true, phone: "+12125550123", simulated: false })],
     visits: seed.visits ?? lapsed("m1"),
@@ -83,6 +84,32 @@ describe("handleEvent", () => {
     expect(sender.sent).toHaveLength(1);
     expect(sender.sent[0]!.text).toContain("Reply YES for directions, STOP to opt out.");
     expect(sender.sent[0]!.phone).toBe("+12125550123");
+  });
+  it("texts the points rate at a Bilt partner with no offer rule, then YES gives directions", async () => {
+    const partner: Partner = {
+      place_id: place.id,
+      bilt_points_rate: 4,
+      perk: null,
+      perk_value_cents: 0,
+      accepts_bilt_cash: true,
+      confirmed: true,
+      source_url: null,
+    };
+    const { deps, repo, sender } = setup({ rules: [], partners: [partner], visits: [] });
+    const body = (await handleEvent(deps, ev({ value_cents: 50 }))).body as EventResponse;
+    expect(body).toMatchObject({ nudged: true, reason: "nudged" });
+    expect(body.offer).toMatchObject({ rule_id: "pts_nyc-1", channel: "photon_text" });
+    expect(repo.rules.map((r) => r.id)).toEqual(["pts_nyc-1"]);
+    expect(sender.sent[0]!.text).toBe("Near you: Ruby's. Earn 4x Bilt points here today. Reply YES for directions, STOP to opt out.");
+    // A second event saves the rule once only.
+    await handleEvent(deps, ev({ value_cents: 50 }));
+    expect(repo.rules).toHaveLength(1);
+    sender.sent.length = 0;
+    const yes = { event: "messages", message: { direction: "inbound", sender: { id: "+12125550123" }, content: { type: "text", text: "YES" } } };
+    await handleInboundText(deps, yes);
+    expect(sender.sent[0]!.text).toContain("maps.apple.com");
+    expect(sender.sent[0]!.text).toContain("Pay with your Bilt card to earn 4x Bilt points.");
+    expect(sender.sent[0]!.text).not.toContain("Show this text");
   });
   it("sends no text without opt-in", async () => {
     const { deps, sender } = setup({ members: [member("m1", { phone: "+12125550123" })] });

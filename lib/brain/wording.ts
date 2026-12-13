@@ -37,10 +37,19 @@ export function offerPhrase(rule: WordingContext["rule"]): string {
       return `a free ${item}`;
     }
     case "bonus_points":
+      // A partner points rate such as "4x".
+      if (isPointsRate(rule.offer_value)) return `${rule.offer_value} Bilt points`;
       return `${rule.offer_value} bonus points`;
     case "discount":
       return `${rule.offer_value}% off`;
   }
+}
+
+const isPointsRate = (value: string) => /^\d+(\.\d+)?x$/i.test(value);
+
+/** The text at a Bilt partner with no merchant rule. "Near you: La Devozione. Earn 4x Bilt points here today." */
+export function partnerBody(ctx: WordingContext): string {
+  return `Near you: ${prettyName(ctx.place.name)}. Earn ${offerPhrase(ctx.rule)} here today.`;
 }
 
 export function templateBody(ctx: WordingContext): string {
@@ -87,6 +96,9 @@ export async function composeBody(
   env: Env = process.env,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Wording> {
+  if (ctx.rule.offer_type === "bonus_points" && isPointsRate(ctx.rule.offer_value)) {
+    return { body: partnerBody(ctx), source: "template" };
+  }
   const fallback: Wording = { body: templateBody(ctx), source: "template" };
   if (env.FAKE_AI !== "false") return fallback;
   const key = env.ANTHROPIC_API_KEY;

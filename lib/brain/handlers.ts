@@ -12,7 +12,7 @@ import type {
   Visit,
 } from "../contract";
 import { DIRECTIONS_WINDOW_MIN, MIN_GROUP_SIZE, nudgeLimits, REDEEM_WINDOW_HOURS } from "./assumptions";
-import { decideNudge } from "./decide";
+import { decideNudge, PARTNER_RULE_PREFIX } from "./decide";
 import { normalizePhone, type TextSender } from "./photon";
 import { applyReply, parseReply } from "./replies";
 import type { BrainRepo } from "./repo";
@@ -112,6 +112,7 @@ export async function handleEvent(deps: Deps, raw: unknown): Promise<HandlerResu
     stats,
     now,
     limits: nudgeLimits(deps.env),
+    partner: await repo.getPartner(place.id),
   });
   if (!decision.nudge || !decision.rule || !decision.channel) {
     return { status: 200, body: { nudged: false, reason: decision.reason, offer: null, message: null } };
@@ -136,6 +137,7 @@ export async function handleEvent(deps: Deps, raw: unknown): Promise<HandlerResu
     spend_cents: null,
     simulated: member.simulated,
   };
+  if (decision.rule.id.startsWith(PARTNER_RULE_PREFIX)) await repo.ensureRule(decision.rule);
   await repo.insertOffer(offer);
 
   let reason = decision.reason;
@@ -268,6 +270,7 @@ export async function handleInboundText(deps: Deps, payload: unknown): Promise<W
         lat: place.lat,
         lng: place.lng,
         offerText: offerPhrase(latest.rule),
+        points: latest.rule.id.startsWith(PARTNER_RULE_PREFIX),
       };
     }
   }
