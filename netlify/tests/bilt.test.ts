@@ -57,7 +57,7 @@ describe("sign-in with FAKE_BILT", () => {
       new Request(`http://localhost:45454${start.headers.get("location")}`, { headers: { cookie: cookiesFrom(start) } }),
     );
     expect(cb.status).toBe(302);
-    expect(cb.headers.get("location")).toBe("/account");
+    expect(cb.headers.get("location")).toBe("/");
     const cookie = cookiesFrom(cb);
     expect(cookie).toMatch(/pointers_session=/);
 

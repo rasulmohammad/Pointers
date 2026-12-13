@@ -19,10 +19,15 @@
   cursor: pointer;
 }
 
-/* The Account button sits in the top-left corner, across from Settings. */
+/* The Account tab: small text in the top-left corner, across from Settings. Mostly for testing. */
 .onboarding__settings--account {
   right: auto;
   left: max(var(--space-3), calc((100vw - var(--content-max)) / 2 + var(--space-3)));
+  padding: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: inherit;
+  box-shadow: none;
 }
 
 .onboarding__settings:focus-visible {
