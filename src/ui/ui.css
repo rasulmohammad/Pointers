@@ -823,7 +823,3 @@
   stroke-linejoin: round;
   paint-order: stroke;
 }
-
-.ui-topmark--closed path {
-  fill: var(--color-border);
-}

@@ -9,7 +9,4 @@ describe("topPlaceMarkHtml", () => {
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain("<path d=");
   });
-  it("marks a closed place", () => {
-    expect(topPlaceMarkHtml(true)).toContain("ui-topmark--closed");
-  });
 });
