@@ -208,7 +208,9 @@ function hasOtherRewards(place: PlaceCardData): boolean {
 export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onNotToday }: PlaceCardProps) {
   const closed = place.openNow === false;
   const titleId = useId();
-  const points = placePoints(place);
+  // The badge shows the Bilt multiplier stored for the place (bilt_points_rate), for example "3x".
+  // placePoints() stays for a points count, if the team wants it back.
+  const rate = place.biltPointsRate ?? 0;
   const extra = placeExtra(place);
 
   const header = (
@@ -216,9 +218,9 @@ export function PlaceCard({ place, compact = false, onSelect, onTakeMeThere, onN
       <h3 id={titleId} className="ui-place__name">
         {place.name}
       </h3>
-      {points > 0 ? (
-        <div className="ui-place__value" aria-label={`About ${formatPoints(points)} Bilt points`}>
-          <span className="ui-place__value-amount">+{formatPoints(points)}</span>
+      {rate > 0 ? (
+        <div className="ui-place__value" aria-label={`${formatRate(rate)} Bilt points`}>
+          <span className="ui-place__value-amount">{formatRate(rate)}</span>
           <span className="ui-place__value-label">Bilt points</span>
         </div>
       ) : (

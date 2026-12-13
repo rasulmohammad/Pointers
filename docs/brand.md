@@ -26,7 +26,7 @@ One exception: the Bilt brick mark is the member's "you are here" marker on the 
 - White page. Large white cards with a soft shadow and no border.
 - Primary action: a black pill. Secondary action: a light grey pill.
 - Bronze on cream for Bilt points.
-- Member screens show Bilt points, not dollars: "+90 Bilt points". Card rewards, perks and offers show apart, because Bilt does not pay them in points. Merchant screens keep dollars.
+- Member screens show Bilt points, not dollars. The place card shows the Bilt multiplier stored for the place (`bilt_points_rate`): "3x Bilt points". Card rewards, perks and offers show apart, because Bilt does not pay them in points. Merchant screens keep dollars.
 - Tabs: grey labels, the active tab is black with a short bar under it.
 - Trust labels ("Estimated", "Simulated") are calm grey pills.
 - Title weight 600 with slightly tight spacing. No uppercase.
