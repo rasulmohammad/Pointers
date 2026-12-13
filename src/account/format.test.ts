@@ -117,3 +117,10 @@ describe("describe", () => {
     for (const v of odd) expect(() => describeData(v)).not.toThrow();
   });
 });
+
+describe("describe with several arrays", () => {
+  it("shows the only array that has rows, next to empty ones", () => {
+    const m = describeData({ settled: [{ merchant: "Demo Cafe", amount: 12.5 }], pending: [], truncated: true });
+    expect(m.kind).toBe("table");
+  });
+});

@@ -216,12 +216,17 @@ function describeInner(data: unknown): RenderModel {
 
   // An object with one main array: show the array as rows and the scalars above it.
   const arrayKeys = entries.filter(([, v]) => isObjectArray(v)).map(([k]) => k);
-  const mainKey = WRAPPER_KEYS.find((k) => arrayKeys.includes(k)) ?? (arrayKeys.length === 1 ? arrayKeys[0] : undefined);
+  // When several arrays exist and only one has rows (for example "settled" and an empty "pending"), use it.
+  const filled = arrayKeys.filter((k) => (data[k] as unknown[]).length > 0);
+  const mainKey =
+    WRAPPER_KEYS.find((k) => arrayKeys.includes(k)) ??
+    (arrayKeys.length === 1 ? arrayKeys[0] : filled.length === 1 ? filled[0] : undefined);
   const fields: Field[] = entries
     .filter(([, v]) => isScalar(v))
     .map(([k, v]) => ({ key: k, label: keyLabel(k), value: formatValue(k, v) }));
   if (mainKey) {
-    const others = entries.filter(([k, v]) => k !== mainKey && !isScalar(v));
+    // Empty arrays next to the main array do not count.
+    const others = entries.filter(([k, v]) => k !== mainKey && !isScalar(v) && !(Array.isArray(v) && v.length === 0));
     if (others.length === 0) return describeArray(data[mainKey] as unknown[], fields);
   }
 

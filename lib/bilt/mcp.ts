@@ -159,7 +159,11 @@ export class McpClient {
     const data = result.structuredContent ?? parseJson(text);
     // Bilt declines some requests with { success: false, error_code }.
     if (data && typeof data === "object" && (data as { success?: unknown }).success === false) {
-      const d = data as { error_code?: unknown; message?: unknown };
+      const d = data as { error_code?: unknown; message?: unknown; details?: unknown };
+      // Some codes mean "part of the data". Keep that part and the code as a note.
+      if (typeof d.error_code === "string" && PARTIAL_CODES.includes(d.error_code) && d.details !== undefined) {
+        return { ok: true, data: d.details, error: `[${d.error_code}]` };
+      }
       const code = typeof d.error_code === "string" ? `[${d.error_code}]` : "[DECLINED]";
       const message = typeof d.message === "string" ? ` ${d.message}` : "";
       return { ok: false, data, error: short(`${code}${message}`) };
@@ -167,6 +171,9 @@ export class McpClient {
     return { ok: true, data, error: null };
   }
 }
+
+/** Bilt codes that come with usable data. Seen on get_bilt_card_transactions (Dec 12, 2026). */
+const PARTIAL_CODES = ["INCOMPLETE_TRANSACTION_COVERAGE"];
 
 /**
  * Reads the member's account: opens a session, lists the tools, then calls each selected tool with {}.

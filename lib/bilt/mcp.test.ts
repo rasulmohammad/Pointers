@@ -94,17 +94,24 @@ describe("McpClient", () => {
     expect(e3.error).toBe("[NOT_ELIGIBLE]");
   });
 
+  it("keeps the data of a partial answer (INCOMPLETE_TRANSACTION_COVERAGE)", async () => {
+    const partial = { success: false, error_code: "INCOMPLETE_TRANSACTION_COVERAGE", details: { settled: [{ id: 1 }], pending: [] } };
+    const { fn } = fakeFetch((b) => ({ json: ok(b.id, text(JSON.stringify(partial))) }));
+    const r = await new McpClient("tok", fn).callTool("get_bilt_card_transactions");
+    expect(r).toEqual({ ok: true, data: partial.details, error: "[INCOMPLETE_TRANSACTION_COVERAGE]" });
+  });
+
   it("throws McpAuthError on HTTP 401", async () => {
     const { fn } = fakeFetch(() => ({ status: 401, json: { error: "invalid_token" } }));
     const c = new McpClient("tok", fn);
     await expect(c.initialize()).rejects.toBeInstanceOf(McpAuthError);
-    await expect(c.callTool("get_offers")).rejects.toBeInstanceOf(McpAuthError);
+    await expect(c.callTool("get_member_perks")).rejects.toBeInstanceOf(McpAuthError);
   });
 });
 
 describe("syncAccount", () => {
   const tools = [
-    { name: "get_offers" },
+    { name: "get_member_perks" },
     { name: "get_points_balance" },
     { name: "get_card_transactions" },
     { name: "get_trips" },
@@ -127,7 +134,7 @@ describe("syncAccount", () => {
       ["get_points_balance", "points", false],
       ["get_card_transactions", "card", true],
       ["get_trips", "travel", false],
-      ["get_offers", "offers", false],
+      ["get_member_perks", "offers", false],
     ]);
     expect(snaps[3].error).toBe("skipped: rate limited");
     expect(snaps.every((s) => s.fetched_at === "2026-12-12T15:00:00.000Z")).toBe(true);

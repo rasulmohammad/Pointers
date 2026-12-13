@@ -40,20 +40,20 @@ describe("selectTools", () => {
       t("search_restaurants"),
       t("get_fitness_availability"),
       t("flight_lookup"),
-      t("get_offers", []),
+      t("get_member_perks", []),
       t("get_points_balance"),
     ]).map((p) => p.tool.name);
-    expect(picked).toEqual(["get_points_balance", "get_offers"]);
+    expect(picked).toEqual(["get_points_balance", "get_member_perks"]);
   });
 
   it("orders by section, prefers overview names and caps at max", () => {
-    const tools = [t("get_offers"), t("card_info"), t("get_card_transactions"), t("get_points_balance"), t("get_trips")];
+    const tools = [t("get_member_perks"), t("card_info"), t("get_card_transactions"), t("get_points_balance"), t("get_trips")];
     expect(selectTools(tools).map((p) => p.tool.name)).toEqual([
       "get_points_balance",
       "get_card_transactions",
       "card_info",
       "get_trips",
-      "get_offers",
+      "get_member_perks",
     ]);
     expect(selectTools(tools, 2)).toHaveLength(2);
     const many = Array.from({ length: 30 }, (_, i) => t(`get_points_list_${i}`));
@@ -73,5 +73,31 @@ describe("fixtureSnapshots", () => {
     expect(tx).toHaveLength(12);
     // Fixture tool names land in their own section when classified.
     for (const s of snaps) expect(sectionFor(s.tool)).toBe(s.section);
+  });
+});
+
+describe("selectTools with real Bilt tool names", () => {
+  const t = (name: string): McpTool => ({ name });
+  it("takes one known tool from each section before a second from any section", () => {
+    const names = [
+      "get_loyalty_activity",
+      "get_bilt_cash_info",
+      "get_loyalty_user",
+      "get_payment_history_v3",
+      "get_bilt_card_transactions",
+      "get_latest_reservations",
+      "get_offers",
+      "get_travel_bookings",
+    ];
+    const picked = selectTools(names.map((n) => t(n)), 6);
+    expect(picked.map((p) => p.tool.name)).toEqual([
+      "get_loyalty_user",
+      "get_bilt_card_transactions",
+      "get_payment_history_v3",
+      "get_latest_reservations",
+      "get_travel_bookings",
+      "get_offers",
+    ]);
+    expect(picked.find((p) => p.tool.name === "get_payment_history_v3")?.section).toBe("housing");
   });
 });

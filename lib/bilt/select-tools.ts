@@ -30,9 +30,37 @@ function match(text: string): SectionId | null {
   return null;
 }
 
-/** The Account page section for a tool. Uses the name first, then the description. */
+// Real Bilt MCP tools that give the best overview, read from tools/list on Dec 12, 2026.
+// Listed in rounds: the first tool of each section, then the second, and so on.
+// A sync calls these first (when they exist), then fills the rest by keyword.
+const PRIORITY: [string, SectionId][] = [
+  ["get_loyalty_user", "points"],
+  ["get_bilt_card_transactions", "card"],
+  ["get_payment_history_v3", "housing"],
+  ["get_latest_reservations", "dining"],
+  ["get_fitness_classes_bookings", "fitness"],
+  ["get_travel_bookings", "travel"],
+  ["get_offers", "offers"],
+  ["get_loyalty_activity", "points"],
+  ["get_bilt_card_account_summary", "card"],
+  ["get_active_invoices", "housing"],
+  ["get_past_fitness_bookings", "fitness"],
+  ["get_user_trips", "travel"],
+  ["get_cardholder_offers_info", "offers"],
+  ["get_bilt_cash_info", "points"],
+  ["get_bilt_card_statement", "card"],
+  ["list_my_leases", "housing"],
+  ["get_airline_credits", "travel"],
+  ["get_rent_day_offers_info", "offers"],
+  ["get_rent_credit_balance", "housing"],
+  ["get_autopays", "housing"],
+];
+const PRIORITY_SECTION = new Map(PRIORITY);
+const PRIORITY_RANK = new Map(PRIORITY.map(([name], i) => [name, i]));
+
+/** The Account page section for a tool. Known tools first, then the name, then the description. */
 export function sectionFor(name: string, description?: string): SectionId {
-  return match(name) ?? (description ? match(description) : null) ?? "other";
+  return PRIORITY_SECTION.get(name) ?? match(name) ?? (description ? match(description) : null) ?? "other";
 }
 
 // These tools need inputs, and a sync calls every tool with {}.
@@ -48,7 +76,7 @@ function preference(name: string): number {
   return 2;
 }
 
-/** The read-only tools a sync calls with {}, in section order, at most `max`. */
+/** The read-only tools a sync calls with {}: known tools first, then section order. At most `max`. */
 export function selectTools(tools: McpTool[], max = MAX_SYNC_CALLS): { tool: McpTool; section: SectionId }[] {
   const write = new Set<string>(WRITE_TOOLS);
   return tools
@@ -58,6 +86,7 @@ export function selectTools(tools: McpTool[], max = MAX_SYNC_CALLS): { tool: Mcp
     .map((tool) => ({ tool, section: sectionFor(tool.name, tool.description) }))
     .sort(
       (a, b) =>
+        (PRIORITY_RANK.get(a.tool.name) ?? Infinity) - (PRIORITY_RANK.get(b.tool.name) ?? Infinity) ||
         SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) ||
         preference(a.tool.name) - preference(b.tool.name),
     )
