@@ -34,8 +34,8 @@ export interface MerchantConsoleProps {
   welcome?: boolean;
 }
 
-// One text blast each time a boost starts during Play, never on page load. A module value, so React
-// strict mode and a new console after sign-in do not reset it.
+// One text blast when a boost starts while Play runs. Never on page load or a tab change.
+// A module value, so React strict mode and a new console after sign-in do not reset it.
 const blastOnBoost = makeBoostBlaster();
 
 const keyOf = (s: Suggestion) => `${s.target_group}-${s.offer_type}-${s.offer_value}`;
@@ -220,6 +220,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
               startChecking={welcome}
               merchantName={data.merchant.name}
               onAutopilotRule={onAutopilotRule}
+              onPlayingChange={blastOnBoost.setPlaying}
             />
           ))}
         {tab === "today" && (

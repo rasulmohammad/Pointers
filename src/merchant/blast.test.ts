@@ -1,4 +1,4 @@
-// The autopilot text blast: one POST /api/merchant/blast each time a boost starts during Play, and a notice with counts only.
+// The autopilot text blast: one POST /api/merchant/blast when a boost starts while Play runs, and a notice with counts only.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RulesRequest } from "../../lib/contract";
@@ -48,30 +48,39 @@ describe("postBlast", () => {
   });
 });
 
-describe("blast when a boost starts during Play", () => {
-  it("ignores a boost that already runs when the page loads", () => {
+describe("blast only while Play runs", () => {
+  const NAME = "RH Champagne & Caviar Bar";
+
+  it("sends nothing on page load, a tab change, the slider or the switch (no Play)", () => {
     const fetchMock = vi.fn(() => json(200, reply()));
     vi.stubGlobal("fetch", fetchMock);
     const blast = makeBoostBlaster();
-    // On load the autopilot replays the day up to a slow hour, so a boost can run at once.
-    expect(blast("RH Champagne & Caviar Bar", rule)).toBeNull();
-    expect(blast("RH Champagne & Caviar Bar", { ...rule, offer_value: "400" })).toBeNull();
+    // Page load: a boost already runs.
+    expect(blast(NAME, rule)).toBeNull();
+    // Slider back before the slow hours, then forward. Or the switch off, then on.
+    expect(blast(NAME, null)).toBeNull();
+    expect(blast(NAME, rule)).toBeNull();
+    // A tab change rebuilds the Live screen, which reports the running boost again.
+    expect(blast(NAME, rule)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("calls the endpoint when a boost starts after no boost, with the rule's offer and hours", async () => {
+  it("sends once when a boost starts during Play, with the rule's offer and hours", async () => {
     const fetchMock = vi.fn(() => json(200, reply()));
     vi.stubGlobal("fetch", fetchMock);
     const blast = makeBoostBlaster();
 
-    expect(blast("RH Champagne & Caviar Bar", rule)).toBeNull(); // page load
-    expect(blast("RH Champagne & Caviar Bar", null)).toBeNull(); // Play starts before the slow hours
-    const first = await blast("RH Champagne & Caviar Bar", rule);
+    expect(blast(NAME, rule)).toBeNull(); // page load
+    blast.setPlaying(true);
+    // Play starts while the load-time boost is still shown: nothing yet.
+    expect(blast(NAME, rule)).toBeNull();
+    expect(blast(NAME, null)).toBeNull(); // Play moves to an hour before the slow hours
+    const first = await blast(NAME, rule);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/merchant/blast");
     expect(JSON.parse(init.body as string)).toEqual({
-      merchant_name: "RH Champagne & Caviar Bar",
+      merchant_name: NAME,
       offer_type: "bonus_points",
       offer_value: "300",
       offer_cost_cents: 150,
@@ -80,26 +89,44 @@ describe("blast when a boost starts during Play", () => {
     expect(first?.merchantId).toBe("nyc-1");
 
     // A raise changes the rule with no gap: no second blast.
-    expect(blast("RH Champagne & Caviar Bar", { ...rule, offer_value: "400" })).toBeNull();
+    expect(blast(NAME, { ...rule, offer_value: "400" })).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("sends again on the next Play (no daily limit)", async () => {
+  it("stops sending when Play ends, and sends again on the next Play (no daily limit)", async () => {
     const fetchMock = vi.fn(() => json(200, reply()));
     vi.stubGlobal("fetch", fetchMock);
     const blast = makeBoostBlaster();
-    blast("RH Champagne & Caviar Bar", null);
-    await blast("RH Champagne & Caviar Bar", rule);
-    blast("RH Champagne & Caviar Bar", null);
-    await blast("RH Champagne & Caviar Bar", rule);
+    blast.setPlaying(true);
+    blast(NAME, null);
+    await blast(NAME, rule);
+    blast(NAME, null); // the boost ends at closing time
+    blast.setPlaying(false);
+    expect(blast(NAME, rule)).toBeNull(); // tab change after Play
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    blast.setPlaying(true);
+    blast(NAME, null);
+    await blast(NAME, rule);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends when Play clears the boost in the same render it starts", async () => {
+    const fetchMock = vi.fn(() => json(200, reply()));
+    vi.stubGlobal("fetch", fetchMock);
+    const blast = makeBoostBlaster();
+    blast(NAME, rule); // page load
+    blast(NAME, null); // Play clears the AI moves: no boost (reported before setPlaying)
+    blast.setPlaying(true);
+    await blast(NAME, rule); // the first slow hour of Play
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("puts the error text in the notice", async () => {
     vi.stubGlobal("fetch", vi.fn(() => json(503, { error: "texting is off" })));
     const blast = makeBoostBlaster();
-    blast("RH Champagne & Caviar Bar", null);
-    const out = await blast("RH Champagne & Caviar Bar", rule);
+    blast.setPlaying(true);
+    blast(NAME, null);
+    const out = await blast(NAME, rule);
     expect(out?.notice).toBe("Text blast not sent: texting is off.");
     expect(out?.merchantId).toBeUndefined();
   });
