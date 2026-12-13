@@ -22,3 +22,9 @@
   from = "/account"
   to = "/index.html"
   status = 200
+
+# The order-ahead page opens from the YES text. It is part of the single page app.
+[[redirects]]
+  from = "/order"
+  to = "/index.html"
+  status = 200

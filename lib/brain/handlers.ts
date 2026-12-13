@@ -277,9 +277,16 @@ export async function handleInboundText(deps: Deps, payload: unknown): Promise<W
   const since = new Date(now.getTime() - DIRECTIONS_WINDOW_MIN * 60_000).toISOString();
   const latest = await deps.repo.findLatestTextOffer(member.id, since);
   let openOffer = null;
-  if (latest && !latest.offer.redeemed_at) {
+  // A used offer still gets directions: staying 2 minutes near the place marks it used,
+  // and the member may reply YES after that.
+  if (latest) {
     const place = await deps.repo.getPlace(latest.rule.merchant_id);
     if (place) {
+      const site = deps.env.URL;
+      const orderUrl =
+        site && deps.env.ORDER_AHEAD !== "false"
+          ? `${site.replace(/\/$/, "")}/order?offer=${encodeURIComponent(latest.offer.id)}`
+          : undefined;
       openOffer = {
         placeName: prettyName(place.name),
         address: place.address,
@@ -287,6 +294,7 @@ export async function handleInboundText(deps: Deps, payload: unknown): Promise<W
         lng: place.lng,
         offerText: offerPhrase(latest.rule),
         points: latest.rule.id.startsWith(PARTNER_RULE_PREFIX),
+        orderUrl,
       };
     }
   }

@@ -41,6 +41,8 @@ export interface BrainRepo {
   /** The newest text offer of this member sent after `sinceIso`. */
   findLatestTextOffer(memberId: string, sinceIso: string): Promise<OfferWithRule | null>;
   markRedeemed(offerId: string, atIso: string, spendCents: number): Promise<void>;
+  /** One offer with its rule, or null. Used by the order-ahead page. */
+  getOffer(offerId: string): Promise<OfferWithRule | null>;
   listMerchantOffers(merchantId: string): Promise<OfferWithRule[]>;
 }
 
@@ -188,6 +190,10 @@ export class MemoryRepo implements BrainRepo {
       o.redeemed_at = atIso;
       o.spend_cents = spendCents;
     }
+  }
+  async getOffer(offerId: string) {
+    const o = this.offers.find((x) => x.id === offerId);
+    return o ? this.withRule(o) : null;
   }
   async listMerchantOffers(merchantId: string) {
     const out: OfferWithRule[] = [];
