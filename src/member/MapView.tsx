@@ -27,16 +27,13 @@ const meIcon = L.divIcon({
 /** Half the pin height in px: the top place is a star, the others a small circle. */
 const pinRadius = (p: { top: boolean }) => (p.top ? TOP_PLACE_MARK_SIZE / 2 : 7);
 
-/** The star for the top place (the best points or perk right now). */
-const topIcon = (closed: boolean) =>
-  L.divIcon({
-    html: topPlaceMarkHtml(closed),
-    className: "ui-topmark-icon",
-    iconSize: [TOP_PLACE_MARK_SIZE, TOP_PLACE_MARK_SIZE],
-    iconAnchor: [TOP_PLACE_MARK_SIZE / 2, TOP_PLACE_MARK_SIZE / 2],
-  });
-const TOP_ICON = topIcon(false);
-const TOP_ICON_CLOSED = topIcon(true);
+/** The star for the top place (the best points or perk right now). Only an open place is the top place. */
+const TOP_ICON = L.divIcon({
+  html: topPlaceMarkHtml(),
+  className: "ui-topmark-icon",
+  iconSize: [TOP_PLACE_MARK_SIZE, TOP_PLACE_MARK_SIZE],
+  iconAnchor: [TOP_PLACE_MARK_SIZE / 2, TOP_PLACE_MARK_SIZE / 2],
+});
 
 /** Tap area around each pin: 22 px radius, a 44 px circle (a fingertip). */
 const TAP_RADIUS = 22;
@@ -249,7 +246,7 @@ export function MapView({
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}
-            icon={p.closed ? TOP_ICON_CLOSED : TOP_ICON}
+            icon={TOP_ICON}
             interactive={false}
             keyboard={false}
           />
