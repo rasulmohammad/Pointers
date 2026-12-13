@@ -6,7 +6,7 @@
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { BusyDay, BusyPlace, BusySnapshot } from "../src/merchant/busy-times.ts";
+import { stringRows as rows, toBusyPlace, type BusyPlace, type BusySnapshot } from "../src/merchant/busy-times.ts";
 
 const BASE = "https://request.usestring.ai/v1/integrations/googlemaps";
 const DEFAULT_QUERIES = [
@@ -38,46 +38,6 @@ async function call(action: "search" | "place", body: Json): Promise<unknown> {
     throw new Error(`String ${action} failed: HTTP ${res.status}${refusal ? ` (${refusal})` : ""}: ${text.slice(0, 300)}`);
   }
   return JSON.parse(text) as unknown;
-}
-
-/** The rows in a String response. The docs show one row per item, so look for the first array of objects. */
-function rows(value: unknown, depth = 0): Json[] {
-  if (Array.isArray(value)) {
-    if (value.every((v) => v && typeof v === "object" && !Array.isArray(v))) return value as Json[];
-    return [];
-  }
-  if (value && typeof value === "object" && depth < 4) {
-    for (const v of Object.values(value)) {
-      const found = rows(v, depth + 1);
-      if (found.length > 0 && found.some((r) => "placeId" in r || "name" in r)) return found;
-    }
-  }
-  return [];
-}
-
-function toBusyPlace(row: Json): BusyPlace | null {
-  const popular = Array.isArray(row.popularTimes) ? (row.popularTimes as Json[]) : [];
-  const days: BusyDay[] = popular
-    .map((d) => ({
-      dayOfWeek: Number(d.dayOfWeek),
-      hours: (Array.isArray(d.hours) ? (d.hours as Json[]) : []).map((h) => ({
-        hour: Number(h.hour),
-        typicalPct: Number(h.typicalPct ?? 0),
-      })),
-    }))
-    .filter((d) => d.dayOfWeek >= 1 && d.dayOfWeek <= 7);
-  if (typeof row.placeId !== "string" || typeof row.name !== "string") return null;
-  const live = row.liveBusyness as Json | null | undefined;
-  return {
-    placeId: row.placeId,
-    name: row.name,
-    address: typeof row.address === "string" ? row.address : "",
-    popularTimes: days,
-    liveBusyness:
-      live && typeof live.pct === "number"
-        ? { pct: live.pct, text: String(live.text ?? ""), day: String(live.day ?? ""), hour: Number(live.hour) }
-        : null,
-  };
 }
 
 /** Does a plain fetch of the public Google Maps page show busy times? It did not on Dec 13. */

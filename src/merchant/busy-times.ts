@@ -26,6 +26,63 @@ export interface BusyPlace {
   popularTimes: BusyDay[];
   /** Google's reading for the hour the snapshot was taken. Null when Google had none. */
   liveBusyness: { pct: number; text: string; day: string; hour: number } | null;
+  /** Google's open line, for example "Open · Closes 10 PM". Live reads only. */
+  openStatus?: string | null;
+  rating?: number | null;
+  reviewCount?: number | null;
+}
+
+/** GET /api/busy-times reply: one place, read from Google Maps through String at fetched_at. */
+export interface LiveBusyResponse {
+  fetched_at: string;
+  source: string;
+  place: BusyPlace;
+}
+
+type Json = Record<string, unknown>;
+
+/** The rows in a String reply. String puts one row for each item in the first array of objects. */
+export function stringRows(value: unknown, depth = 0): Json[] {
+  if (Array.isArray(value)) {
+    if (value.every((v) => v && typeof v === "object" && !Array.isArray(v))) return value as Json[];
+    return [];
+  }
+  if (value && typeof value === "object" && depth < 4) {
+    for (const v of Object.values(value)) {
+      const found = stringRows(v, depth + 1);
+      if (found.length > 0 && found.some((r) => "placeId" in r || "name" in r)) return found;
+    }
+  }
+  return [];
+}
+
+/** One String Google Maps "place" row as a BusyPlace. Null when the row has no place ID or name. */
+export function toBusyPlace(row: Json): BusyPlace | null {
+  if (typeof row.placeId !== "string" || typeof row.name !== "string") return null;
+  const popular = Array.isArray(row.popularTimes) ? (row.popularTimes as Json[]) : [];
+  const days: BusyDay[] = popular
+    .map((d) => ({
+      dayOfWeek: Number(d.dayOfWeek),
+      hours: (Array.isArray(d.hours) ? (d.hours as Json[]) : []).map((h) => ({
+        hour: Number(h.hour),
+        typicalPct: Number(h.typicalPct ?? 0),
+      })),
+    }))
+    .filter((d) => d.dayOfWeek >= 1 && d.dayOfWeek <= 7);
+  const live = row.liveBusyness as Json | null | undefined;
+  return {
+    placeId: row.placeId,
+    name: row.name,
+    address: typeof row.address === "string" ? row.address : "",
+    popularTimes: days,
+    liveBusyness:
+      live && typeof live.pct === "number"
+        ? { pct: live.pct, text: String(live.text ?? ""), day: String(live.day ?? ""), hour: Number(live.hour) }
+        : null,
+    openStatus: typeof row.openStatus === "string" ? row.openStatus : null,
+    rating: typeof row.rating === "number" ? row.rating : null,
+    reviewCount: typeof row.reviewCount === "number" ? row.reviewCount : null,
+  };
 }
 
 export interface BusySnapshot {

@@ -54,10 +54,26 @@ Texts are on screen only. Nothing goes through Photon.
 Approved by Diana, after the feature freeze.
 
 - `scripts/string-busy-times.ts` runs once. It calls String's Google Maps add-on (`search`, then `place` with `popularTimes: true`) and saves `src/merchant/busy-snapshot.ts`.
-- The console reads the saved file. It makes no network call at run time.
+- The console shows the saved file first. Then it reads the same restaurant live (see below).
 - Real: restaurant name, address, usual busyness for each hour. Simulated: sales, stock, members, texts.
 - No snapshot, or too little data for the day: the console uses the Ruby's Kitchen demo.
 - A plain fetch of the same Google Maps page shows no busy times. String returns them.
 - The slow-hour line is now 60% of the busiest hour, not 50%.
 - New files: `scripts/string-busy-times.ts`, `src/merchant/busy-times.ts`, `busy-snapshot.ts`, `busy-times.test.ts`, `busy-real.stress.test.ts`.
 - To refresh: put `STRING_API_KEY` in `.env`, then run `node --env-file=.env scripts/string-busy-times.ts`.
+
+## Live String reads (added Dec 13)
+
+Approved by Diana, in chat.
+
+- New function `GET /api/busy-times?placeId=<Google place ID>` (`netlify/functions/busy-times.ts`). It calls String's `place` action with `popularTimes: true`.
+- The String key stays on the server. The function keeps each reply for 10 minutes to save String calls.
+- When the console opens, it asks for the restaurant in the snapshot (Cookshop). A reply replaces the saved busy times.
+- Live line: read time, Google's open status, rating and reviews, and Google's live busyness when Google has one.
+- A green dot and "live through String" mark live data. No reply: the console keeps the saved file and says "Saved".
+- The parser is shared: `stringRows` and `toBusyPlace` in `src/merchant/busy-times.ts`. The script uses them too.
+- Tests: `netlify/tests/busy-times.test.ts`, more cases in `src/merchant/busy-times.test.ts`.
+- File outside "Files allowed": `netlify/functions/busy-times.ts`. Diana approved it in chat.
+
+Test on your end: open http://localhost:45454/merchant. Under "Cookshop", see the green dot and "live through String".
+During Cookshop's open hours (10 AM on), the line also shows "Google says N% busy now".

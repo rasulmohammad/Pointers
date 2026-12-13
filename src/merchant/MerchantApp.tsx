@@ -1,12 +1,12 @@
 // Entry for /merchant. Signed out: the same first screen as members, set to "I run a restaurant".
 // Signed in: the console, which opens on the Live tab.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { navigate } from "../nav";
 import { Landing } from "../ui/Landing";
 import { fakeSaveRule } from "./api";
 import { MerchantConsole } from "./MerchantConsole";
-import { loadMerchantSession, merchantData, saveMerchantSession, signInDemoMerchant, type MerchantSession } from "./session";
+import { busyPlaceId, fetchLiveBusy, loadMerchantSession, merchantData, saveMerchantSession, signInDemoMerchant, type MerchantSession } from "./session";
 import "../styles/tokens.css";
 import "./merchant.css";
 
@@ -21,7 +21,20 @@ export function MerchantApp() {
     return on;
   });
   const [greet, setGreet] = useState(welcome);
-  const [data] = useState(() => merchantData());
+  const [data, setData] = useState(() => merchantData());
+
+  // Read the restaurant's busy times live through String. The saved snapshot shows until the reply comes.
+  useEffect(() => {
+    const placeId = busyPlaceId();
+    if (!placeId) return;
+    let cancelled = false;
+    void fetchLiveBusy(placeId).then((live) => {
+      if (!cancelled && live) setData(merchantData(undefined, live));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!session) {
     return (

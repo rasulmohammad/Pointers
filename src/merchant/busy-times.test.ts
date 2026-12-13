@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { runAutopilot, DEFAULT_LIMITS } from "./autopilot";
-import { busyToTraffic, nyDayOfWeek, PEAK_VISITS, pickBusyPlace, type BusyPlace, type BusySnapshot } from "./busy-times";
+import {
+  busyToTraffic,
+  nyDayOfWeek,
+  PEAK_VISITS,
+  pickBusyPlace,
+  stringRows,
+  toBusyPlace,
+  type BusyPlace,
+  type BusySnapshot,
+  type LiveBusyResponse,
+} from "./busy-times";
+import { merchantData } from "./session";
 import { fakeInventory } from "./live-data";
 
 // A made-up sample in the shape String documents. Not real data.
@@ -51,5 +62,44 @@ describe("busy times", () => {
   it("knows the day of the week in New York", () => {
     expect(nyDayOfWeek(new Date("2026-12-13T15:00:00Z"))).toBe(7);
     expect(nyDayOfWeek(new Date("2026-12-14T03:00:00Z"))).toBe(7);
+  });
+});
+
+describe("live busy times from String", () => {
+  it("reads a String place row, and skips a row with no place ID", () => {
+    const row = {
+      placeId: "p1",
+      name: "Sample Bistro",
+      address: "1 Test St",
+      openStatus: "Closed · Opens 10 AM",
+      rating: 4.5,
+      reviewCount: 3487,
+      popularTimes: [{ dayOfWeek: 7, hours: [{ hour: 12, typicalPct: 40 }] }, { dayOfWeek: 9, hours: [] }],
+      liveBusyness: null,
+    };
+    const place = toBusyPlace(stringRows({ data: [row] })[0]);
+    expect(place).toMatchObject({ placeId: "p1", openStatus: "Closed · Opens 10 AM", rating: 4.5, reviewCount: 3487 });
+    expect(place?.popularTimes.map((d) => d.dayOfWeek)).toEqual([7]);
+    expect(toBusyPlace({ name: "No ID" })).toBeNull();
+  });
+
+  it("the console uses a live reply over the saved file and says it is live", () => {
+    const live: LiveBusyResponse = {
+      fetched_at: "2026-12-13T18:00:00.000Z",
+      source: "test",
+      place: { ...sample, liveBusyness: { pct: 35, text: "Not too busy", day: "Sunday", hour: 13 }, rating: 4.5, reviewCount: 120 },
+    };
+    const data = merchantData(7, live);
+    expect(data.merchant.name).toBe("Sample Bistro");
+    expect(data.traffic).toEqual(busyToTraffic(sample, 7));
+    expect(data.traffic_source?.live).toBe(true);
+    expect(data.traffic_source?.label).toMatch(/live through String/);
+    expect(data.traffic_source?.detail).toMatch(/35% busy now/);
+    expect(data.traffic_source?.detail).toMatch(/simulated/);
+  });
+
+  it("the console keeps the saved data when the live reply has too little for the day", () => {
+    const live: LiveBusyResponse = { fetched_at: "2026-12-13T18:00:00.000Z", source: "test", place: { ...sample, popularTimes: [] } };
+    expect(merchantData(7, live).traffic_source?.live).toBeUndefined();
   });
 });

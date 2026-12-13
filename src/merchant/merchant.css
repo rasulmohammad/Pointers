@@ -1074,3 +1074,14 @@
 .m-source strong {
   color: var(--color-text);
 }
+
+/* Green dot: the busy times were read live through String when the page opened. */
+.m-source__live {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-success);
+  vertical-align: middle;
+}
