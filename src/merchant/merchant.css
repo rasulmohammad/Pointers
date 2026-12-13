@@ -511,3 +511,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep the last line clear of the host's "Powered by Netlify" badge. */
+.m-app {
+  padding-bottom: calc(var(--space-7) + var(--host-badge-space));
+}

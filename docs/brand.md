@@ -113,6 +113,7 @@ System font stack. It needs no download.
 | `--tap-min` | `48px` | Minimum height and width of each tap target |
 | `--focus-ring` | `3px solid var(--color-focus)` | Outline for `:focus-visible` |
 | `--content-max` | `480px` | Maximum width of the member app column |
+| `--host-badge-space` | `64px` | Bottom space on fixed sheets, so the Netlify badge does not cover a button. `0px` if the badge goes |
 
 ## Shadow and motion
 

@@ -68,6 +68,9 @@
   --tap-min: 48px;
   --focus-ring: 3px solid var(--color-focus);
   --content-max: 480px;
+  /* Space at the bottom of fixed sheets, so the host's "Powered by Netlify" badge
+     (fixed, 64 px tall, bottom right) never covers a button. Set to 0px if the badge goes. */
+  --host-badge-space: 64px;
 
   /* Shadow and motion */
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.12);
