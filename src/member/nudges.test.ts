@@ -5,6 +5,8 @@ import { fakeEventResponse } from "./fixtures";
 import type { GeoPoint } from "./location";
 import { computeNearby } from "./nearby";
 import {
+  TEXT_DWELL_MS,
+  TEXT_RADIUS_METRES,
   VISIT_DWELL_MS,
   initialVisitState,
   loadDontAsk,
@@ -104,6 +106,41 @@ describe("stepVisit", () => {
 
   it("needs the full dwell time", () => {
     expect(run([atRuby(0), atRuby(VISIT_DWELL_MS / 1000 - 1)])).toEqual([]);
+  });
+});
+
+describe("stepVisit with the text rule (60 m, 1 minute)", () => {
+  // 0.0004 degree of latitude south of Ruby's Kitchen is about 44 m. 0.0007 is about 78 m.
+  const near = (seconds: number) => pt(40.7420, -74.0061, seconds);
+  const far = (seconds: number) => pt(40.7417, -74.0061, seconds);
+
+  function run(points: GeoPoint[]) {
+    let state = initialVisitState;
+    const hits: string[] = [];
+    const reported = new Set<string>();
+    for (const p of points) {
+      const ranked = computeNearby({ history: [p], places, cards, linkedCardIds: [] }).ranked;
+      const step = stepVisit(state, p, ranked, reported, TEXT_RADIUS_METRES, TEXT_DWELL_MS);
+      state = step.state;
+      if (step.visited) {
+        hits.push(step.visited);
+        reported.add(step.visited);
+      }
+    }
+    return hits;
+  }
+
+  it("fires one time after a stay of 1 minute within 60 m", () => {
+    const points = Array.from({ length: 10 }, (_, i) => near(i * 10)); // 0 to 90 s
+    expect(run(points)).toEqual(["p1"]);
+  });
+
+  it("does not fire before 1 minute", () => {
+    expect(run([near(0), near(TEXT_DWELL_MS / 1000 - 1)])).toEqual([]);
+  });
+
+  it("does not fire for a stay more than 60 m away", () => {
+    expect(run([far(0), far(30), far(90)])).toEqual([]);
   });
 });
 

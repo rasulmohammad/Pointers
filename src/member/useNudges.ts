@@ -3,7 +3,16 @@ import type { RankedPlace } from "../lib/ranking";
 import { postEvent } from "./api";
 import { currentMemberId } from "./authStore";
 import { onWalkStart, type GeoPoint } from "./location";
-import { initialVisitState, loadDontAsk, nudgeReason, pickNudge, saveDontAsk, stepVisit } from "./nudges";
+import {
+  TEXT_DWELL_MS,
+  TEXT_RADIUS_METRES,
+  initialVisitState,
+  loadDontAsk,
+  nudgeReason,
+  pickNudge,
+  saveDontAsk,
+  stepVisit,
+} from "./nudges";
 
 // Guess: the demo member from lib/fakes. Replace when the app has sign-in.
 export const DEMO_MEMBER_ID = "m1";
@@ -20,13 +29,17 @@ interface UseNudgesArgs {
 }
 
 /**
- * Runs the nudge and visit rules on each new position.
- * One "near_partner" event for each place in each walk (page session). One pop-up at a time.
+ * Runs the pop-up, text and visit rules on each new position.
+ * Pop-up: a partner ahead within 400 m, shown on the phone only. Nothing goes to the server.
+ * Text: a stay of 1 minute within 60 m sends one "near_partner" event for each place in each walk.
+ * The server then decides on an offer and a text. One pop-up at a time.
  */
 export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_MEMBER_ID }: UseNudgesArgs) {
   const sent = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
   const visitState = useRef(initialVisitState);
+  const texted = useRef(new Set<string>());
+  const textState = useRef(initialVisitState);
   const busy = useRef(false);
   const dontAsk = useRef<Set<string>>(loadDontAsk());
   const [nudge, setNudge] = useState<NudgeView | null>(null);
@@ -39,6 +52,8 @@ export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_M
         sent.current = new Set();
         visited.current = new Set();
         visitState.current = initialVisitState;
+        texted.current = new Set();
+        textState.current = initialVisitState;
         open.current = false;
         setNudge(null);
       }),
@@ -60,22 +75,36 @@ export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_M
       );
     }
 
-    // Nudges: one request in flight and one pop-up at a time.
-    if (busy.current || open.current) return;
+    // Text: stay within 60 m of a partner for 1 minute. One request in flight at a time.
+    const textStep = stepVisit(textState.current, here, ranked, texted.current, TEXT_RADIUS_METRES, TEXT_DWELL_MS);
+    textState.current = textStep.state;
+    if (textStep.visited && !busy.current) {
+      const placeId = textStep.visited;
+      const r = ranked.find((x) => x.place.id === placeId);
+      if (r) {
+        texted.current.add(placeId);
+        busy.current = true;
+        postEvent({ member_id: memberId, place_id: placeId, kind: "near_partner", value_cents: Math.round(r.valueCents) })
+          .then((res) => {
+            // The server made an offer. Show it in the app too, in place of any open pop-up.
+            if (!res.nudged) return;
+            open.current = true;
+            setNudge({ place: r, message: res.message ?? nudgeReason(r) });
+          })
+          .catch((err: unknown) => console.error("near_partner event failed", err))
+          .finally(() => {
+            busy.current = false;
+          });
+      }
+    }
+
+    // Pop-up: a partner ahead within 400 m, from data on the phone. One pop-up at a time.
+    if (open.current) return;
     const r = pickNudge(ranked, sent.current, dontAsk.current);
     if (!r) return;
     sent.current.add(r.place.id);
-    busy.current = true;
-    postEvent({ member_id: memberId, place_id: r.place.id, kind: "near_partner", value_cents: Math.round(r.valueCents) })
-      .then((res) => {
-        if (!res.nudged) return;
-        open.current = true;
-        setNudge({ place: r, message: res.message ?? nudgeReason(r) });
-      })
-      .catch((err: unknown) => console.error("near_partner event failed", err))
-      .finally(() => {
-        busy.current = false;
-      });
+    open.current = true;
+    setNudge({ place: r, message: nudgeReason(r) });
   }, [here, ranked, memberId]);
 
   const close = useCallback(() => {
