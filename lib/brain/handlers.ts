@@ -155,6 +155,22 @@ export async function handleEvent(deps: Deps, raw: unknown): Promise<HandlerResu
   return { status: 200, body: { nudged: true, reason, offer, message: wording.body } };
 }
 
+/**
+ * One log line for each POST /api/event, so Netlify logs show why a text did or did not send.
+ * channel=in_app means the server has no phone or no opt-in for this member.
+ * Never logs a phone number or message text. The member id is cut short.
+ */
+export function eventLogLine(raw: unknown, status: number, body: unknown): string {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : "?");
+  const member = str(r.member_id);
+  const head = `event: status=${status} member=${member.length > 12 ? `${member.slice(0, 12)}…` : member} place=${str(r.place_id)} kind=${str(r.kind)}`;
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  if (typeof b.error === "string") return `${head} error=${b.error}`;
+  const channel = (b.offer as { channel?: string } | null)?.channel ?? "none";
+  return `${head} nudged=${String(b.nudged)} reason=${str(b.reason)} channel=${channel}`;
+}
+
 // ---------- POST /api/member ----------
 
 const US_E164 = /^\+1\d{10}$/;
