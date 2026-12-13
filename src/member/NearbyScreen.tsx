@@ -31,6 +31,13 @@ const scrollToRow = (id: string) =>
 export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Counts picks, so the map centers again when the same place is picked twice.
+  const [focusSeq, setFocusSeq] = useState(0);
+  /** Pick a place from the list, a pin or the pop-up: outline the row and center the map on it. */
+  const select = (id: string) => {
+    setSelectedId(id);
+    setFocusSeq((n) => n + 1);
+  };
   const [manualSpot, setManualSpot] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMiss, setSearchMiss] = useState<string | null>(null);
@@ -108,7 +115,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
   const showMe = () => {
     if (!nudge) return;
     const id = nudge.place.place.id;
-    setSelectedId(id);
+    select(id);
     close();
     scrollToRow(id);
   };
@@ -120,8 +127,10 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
           position={position}
           places={pins}
           height={null}
+          focusId={selectedId}
+          focusSeq={focusSeq}
           onSelectPlace={(id) => {
-            setSelectedId(id);
+            select(id);
             scrollToRow(id);
           }}
         />
@@ -205,7 +214,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
         ) : !hasPosition ? null : rows.length === 0 ? (
           <NothingNearby onShowClosed={hasClosed && !showClosed ? () => setShowClosed(true) : undefined} />
         ) : (
-          <PlaceList rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
+          <PlaceList rows={rows} selectedId={selectedId} onSelect={select} />
         )}
 
         {hasPosition && (

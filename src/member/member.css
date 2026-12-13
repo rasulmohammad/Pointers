@@ -131,3 +131,36 @@
 .member__map .leaflet-control-attribution a {
   color: var(--color-text-muted);
 }
+
+/* Pin tap areas are invisible, but show a pointer on desktop. */
+.member-map__tap {
+  cursor: pointer;
+}
+
+/* Return button (icon only): shows after a drag or a picked place. Same look as the Settings button. */
+.member-map__back {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-6); /* above the attribution line */
+  z-index: 1000; /* above the Leaflet panes */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.member-map__back:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
