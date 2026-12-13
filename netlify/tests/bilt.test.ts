@@ -40,9 +40,10 @@ describe("GET /api/bilt/login", () => {
     expect(res.headers.get("set-cookie")).toMatch(/pointers_oauth=.+HttpOnly/i);
   });
 
-  it("asks Bilt to show its login page every time", async () => {
+  // prompt=login makes bilt.com drop the return address when the member is already signed in there.
+  it("does not send prompt=login", async () => {
     const res = await login(new Request("http://localhost:45454/api/bilt/login"));
-    expect(new URL(res.headers.get("location")!).searchParams.get("prompt")).toBe("login");
+    expect(new URL(res.headers.get("location")!).searchParams.has("prompt")).toBe(false);
   });
 });
 

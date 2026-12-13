@@ -32,8 +32,8 @@ export function buildAuthUrl(state: string, challenge: string): string {
     code_challenge: challenge,
     code_challenge_method: "S256",
     state,
-    // Bilt shows its login page every time, also when bilt.com remembers the member.
-    prompt: "login",
+    // No prompt=login: with it, a member who is already signed in to bilt.com lands on
+    // bilt.com/rewards/neighborhood and never comes back to /callback (seen Dec 12, 2026).
   }).toString();
   return url.toString();
 }
