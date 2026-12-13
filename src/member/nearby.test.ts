@@ -38,18 +38,20 @@ describe("computeNearby", () => {
     expect(a.heading).not.toBeNull();
   });
 
-  it("uses the position time for open now", () => {
-    // 4 a.m. Saturday New York: every fake place is closed.
+  it("ignores opening hours: at 4 a.m. every place still ranks", () => {
+    // 4 a.m. Saturday New York: every fake place is closed by its hours.
     const night: GeoPoint = { ...at(40.7424, -74.0061, 0), timestamp: Date.parse("2026-12-12T09:00:00Z") };
     const { ranked } = computeNearby({ history: [night], places, cards, linkedCardIds: ["c1"] });
     expect(ranked.length).toBeGreaterThan(0);
-    expect(ranked.every((r) => r.open === false && r.score === 0)).toBe(true);
+    expect(ranked.every((r) => r.open === null && r.score > 0)).toBe(true);
   });
 });
 
 describe("visibleRows", () => {
-  const night: GeoPoint = { ...at(40.7424, -74.0061, 0), timestamp: Date.parse("2026-12-12T09:00:00Z") };
-  const closedRanked = computeNearby({ history: [night], places, cards, linkedCardIds: ["c1"] }).ranked;
+  // The app ignores opening hours now, so mark the rows closed by hand.
+  const closedRanked = computeNearby({ history: [at(40.7424, -74.0061, 0)], places, cards, linkedCardIds: ["c1"] }).ranked.map(
+    (r) => ({ ...r, open: false, score: 0 }),
+  );
 
   it("hides closed places by default", () => {
     expect(visibleRows(closedRanked, false)).toEqual([]);
@@ -76,7 +78,7 @@ describe("toPlaceCardData", () => {
       bestCard: { name: "Demo Dining Card", rate: 4 },
       confirmed: false,
       simulated: true,
-      openNow: true,
+      openNow: null,
     });
     expect(Number.isInteger(card.valueCents)).toBe(true);
   });
