@@ -344,8 +344,11 @@ describe("nudge mode (NUDGE_MODE)", () => {
     expect(decideNudge(input({ limits, sentTodayByRule: { r1: 10 } })).nudge).toBe(true);
   });
 
-  it("demo mode: 3 nudges in 10 minutes, no rule limits", () => {
+  it("demo mode: 3 nudges in 10 minutes, no quiet hours, no rule limits", () => {
     const limits = nudgeLimits({ NUDGE_MODE: "demo" });
+    expect(decideNudge(input({ limits, now: quiet, rules: [rule({ hours: { open: "00:00", close: "23:59" } })] })).reason).not.toBe(
+      "quiet_hours",
+    );
     const three = ["a", "b", "c"].map((id) => offer({ id, rule_id: id, sent_at: secondsAgo(120) }));
     expect(decideNudge(input({ limits, memberOffers: three })).reason).toBe("member_limit_reached");
     const old = ["a", "b", "c"].map((id) => offer({ id, rule_id: id, sent_at: secondsAgo(11 * 60) }));

@@ -26,7 +26,7 @@ export const RULE_COOLDOWN_DAYS = 7;
 /**
  * NUDGE_MODE env flag. Default "test".
  * - test: 1 nudge every 20 seconds. No quiet hours, cooldown or daily limit.
- * - demo: 3 nudges in 10 minutes. No cooldown or daily limit.
+ * - demo: 3 nudges in 10 minutes. No quiet hours, cooldown or daily limit.
  * - live: the design rules. 3 nudges in 24 hours, quiet hours, cooldown and daily limit.
  */
 export type NudgeMode = "test" | "demo" | "live";
@@ -43,7 +43,7 @@ export interface NudgeLimits {
 
 const LIMITS: Record<NudgeMode, NudgeLimits> = {
   test: { mode: "test", maxNudges: 1, windowMs: 20_000, quietHours: false, ruleLimits: false },
-  demo: { mode: "demo", maxNudges: 3, windowMs: 10 * 60_000, quietHours: true, ruleLimits: false },
+  demo: { mode: "demo", maxNudges: 3, windowMs: 10 * 60_000, quietHours: false, ruleLimits: false },
   live: { mode: "live", maxNudges: MEMBER_NUDGE_LIMIT_24H, windowMs: 86_400_000, quietHours: true, ruleLimits: true },
 };
 
