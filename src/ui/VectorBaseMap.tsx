@@ -18,6 +18,8 @@ export function mapColorsFromTokens(): MapStyleColors {
     land: token("--color-surface", DEFAULT_MAP_COLORS.land),
     building: token("--color-surface-pressed", DEFAULT_MAP_COLORS.building),
     edge: token("--color-divider", DEFAULT_MAP_COLORS.edge),
+    park: token("--color-map-park", DEFAULT_MAP_COLORS.park),
+    water: token("--color-map-water", DEFAULT_MAP_COLORS.water),
     label: token("--color-text-muted", DEFAULT_MAP_COLORS.label),
     halo: token("--color-bg", DEFAULT_MAP_COLORS.halo),
   };

@@ -35,8 +35,8 @@ export const DEFAULT_MAP_COLORS: MapStyleColors = {
   land: "#f4f4f2",
   building: "#e9e9e6",
   edge: "#e6e6e3",
-  park: "#e9ede6",
-  water: "#dfe3e6",
+  park: "#dcebd3",
+  water: "#cfe2ee",
   label: "#555555",
   halo: "#ffffff",
 };

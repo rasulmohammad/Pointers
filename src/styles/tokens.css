@@ -14,6 +14,10 @@
   --color-border: #6b6b6b;
   --color-divider: #e6e6e3;
 
+  /* Colors: base map. Light tints only, so pins and labels stay the strongest marks. */
+  --color-map-water: #cfe2ee;
+  --color-map-park: #dcebd3;
+
   /* Colors: action */
   --color-primary: #111111;
   --color-primary-text: #ffffff;
