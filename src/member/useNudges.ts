@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RankedPlace } from "../lib/ranking";
 import { postEvent } from "./api";
+import { currentMemberId } from "./authStore";
 import { onWalkStart, type GeoPoint } from "./location";
 import { initialVisitState, loadDontAsk, nudgeReason, pickNudge, saveDontAsk, stepVisit } from "./nudges";
 
@@ -22,7 +23,7 @@ interface UseNudgesArgs {
  * Runs the nudge and visit rules on each new position.
  * One "near_partner" event for each place in each walk (page session). One pop-up at a time.
  */
-export function useNudges({ ranked, here, memberId = DEMO_MEMBER_ID }: UseNudgesArgs) {
+export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_MEMBER_ID }: UseNudgesArgs) {
   const sent = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
   const visitState = useRef(initialVisitState);

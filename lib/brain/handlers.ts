@@ -3,6 +3,8 @@ import type {
   EventKind,
   EventRequest,
   EventResponse,
+  MemberOptInRequest,
+  MemberOptInResponse,
   Offer,
   ResultRow,
   ResultsResponse,
@@ -149,6 +151,32 @@ export async function handleEvent(deps: Deps, raw: unknown): Promise<HandlerResu
     }
   }
   return { status: 200, body: { nudged: true, reason, offer, message: wording.body } };
+}
+
+// ---------- POST /api/member ----------
+
+const US_E164 = /^\+1\d{10}$/;
+
+export function parseMemberOptInRequest(body: unknown): MemberOptInRequest | string {
+  if (typeof body !== "object" || body === null) return "body must be a JSON object";
+  const b = body as Record<string, unknown>;
+  if (typeof b.member_id !== "string" || !b.member_id) return "member_id must be a non-empty string";
+  if (b.member_id.length > 100) return "member_id must be 100 characters or fewer";
+  // Only web members. The web app can never change a seeded simulated member.
+  if (!b.member_id.startsWith("web_")) return "member_id must start with web_";
+  if (typeof b.opted_in_texts !== "boolean") return "opted_in_texts must be true or false";
+  // No opt-in, no stored phone. The server ignores any phone that comes with an opt-out.
+  if (!b.opted_in_texts) return { member_id: b.member_id, phone: null, opted_in_texts: false };
+  if (b.phone === null || b.phone === undefined) return "phone is required when opted_in_texts is true";
+  if (typeof b.phone !== "string" || !US_E164.test(b.phone)) return "phone must be a US number like +12125550123";
+  return { member_id: b.member_id, phone: b.phone, opted_in_texts: true };
+}
+
+export async function handleMemberOptIn(deps: Deps, raw: unknown): Promise<HandlerResult<MemberOptInResponse>> {
+  const req = parseMemberOptInRequest(raw);
+  if (typeof req === "string") return fail(400, req);
+  const m = await deps.repo.upsertMemberOptIn(req);
+  return { status: 200, body: { member_id: m.id, opted_in_texts: m.opted_in_texts } };
 }
 
 // ---------- GET /api/suggestions ----------
