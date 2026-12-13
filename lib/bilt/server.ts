@@ -75,22 +75,16 @@ export async function signInMember(
 export class NeedsSignInError extends Error {}
 
 /**
- * Reads the member's Bilt data and saves it. Refreshes the access token when it is
- * about to expire. Throws NeedsSignInError when Bilt no longer accepts the tokens.
+ * A Bilt access token for the member that is valid for at least one more minute.
+ * Refreshes and saves the tokens when needed. Throws NeedsSignInError when Bilt no longer accepts them.
  */
-export async function syncMember(
+export async function freshAccessToken(
   memberId: string,
   r: BiltRepo = getBiltRepo(),
   env: Env = process.env,
   fetchFn: typeof fetch = fetch,
-): Promise<ToolSnapshot[]> {
-  const now = new Date();
-  if (memberId === DEMO_MEMBER_ID || useFakeBilt(env)) {
-    const snaps = fixtureSnapshots(now);
-    await r.replaceSnapshots(memberId, snaps, now.toISOString());
-    return snaps;
-  }
-
+  now: Date = new Date(),
+): Promise<string> {
   const account = await r.getAccount(memberId);
   if (!account) throw new NeedsSignInError("no Bilt account for this member");
   const key = readTokenKey(env);
@@ -116,6 +110,28 @@ export async function syncMember(
       throw new NeedsSignInError("refresh failed");
     }
   }
+
+  return access;
+}
+
+/**
+ * Reads the member's Bilt data and saves it. Refreshes the access token when it is
+ * about to expire. Throws NeedsSignInError when Bilt no longer accepts the tokens.
+ */
+export async function syncMember(
+  memberId: string,
+  r: BiltRepo = getBiltRepo(),
+  env: Env = process.env,
+  fetchFn: typeof fetch = fetch,
+): Promise<ToolSnapshot[]> {
+  const now = new Date();
+  if (memberId === DEMO_MEMBER_ID || useFakeBilt(env)) {
+    const snaps = fixtureSnapshots(now);
+    await r.replaceSnapshots(memberId, snaps, now.toISOString());
+    return snaps;
+  }
+
+  const access = await freshAccessToken(memberId, r, env, fetchFn, now);
 
   try {
     const snaps = await syncAccount(access, fetchFn);

@@ -61,7 +61,8 @@ export function toBiltVenue(m: McpMerchant): BiltVenue | null {
     name: m.name,
     street: m.address?.street ?? null,
     distanceMiles: typeof m.distance_miles === "number" ? m.distance_miles : null,
-    isPartner: m.is_dining_partner === true,
+    // get_restaurant_by_name sends is_dining_partner. Omnisearch does not: a points rate means a partner.
+    isPartner: typeof m.is_dining_partner === "boolean" ? m.is_dining_partner : rate !== undefined,
     pointsRate: rate ?? null,
     bookingHow: how && BOOKING_HOW.has(how) ? (how as BiltVenue["bookingHow"]) : null,
   };

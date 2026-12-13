@@ -120,6 +120,14 @@ describe("parse", () => {
     });
     expect(toBiltVenue({ name: "No id" })).toBeNull();
   });
+
+  it("treats an omnisearch result with a points rate as a partner", () => {
+    const partner = toBiltVenue({ merchant_catalog_id: "x", name: "St Tropez West Village", offers: [{ value: "3X", value_type: "EARN_POINTS" }] });
+    expect(partner?.isPartner).toBe(true);
+    const other = toBiltVenue({ merchant_catalog_id: "y", name: "No points", offers: [] });
+    expect(other?.isPartner).toBe(false);
+    expect(namesMatch("St Tropez West Village", "ST. TROPEZ")).toBe(true);
+  });
 });
 
 describe("matchVenues", () => {
