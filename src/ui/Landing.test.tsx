@@ -88,4 +88,20 @@ describe("Landing", () => {
     expect(out).toContain('role="alert"');
     expect(out).toContain("The demo account is not available.");
   });
+
+  it("hides the role switch without a role handler", () => {
+    expect(html).not.toContain("I run a restaurant");
+  });
+
+  it("shows the merchant button when the merchant role is picked", () => {
+    const onMerchant = vi.fn();
+    const onRoleChange = vi.fn();
+    const tree = Landing(props({ role: "merchant", onRoleChange, onMerchant, merchantName: "Ruby's Kitchen" }));
+    const out = renderToStaticMarkup(tree);
+    expect(out).toContain("I run a restaurant");
+    expect(out).toContain("Fill your slow hours with Bilt members.");
+    expect(out).not.toContain(">Try the demo account</button>");
+    findButton(tree, "Continue as Ruby's Kitchen")?.props.onClick?.();
+    expect(onMerchant).toHaveBeenCalledTimes(1);
+  });
 });

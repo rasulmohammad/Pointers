@@ -5,7 +5,8 @@ import { AccountScreen } from "../account/AccountScreen";
 import { codeLogIn, demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
 import { CodeSignIn } from "../ui/CodeSignIn";
 import { StateBox } from "../ui/states";
-import { Landing } from "../ui/Landing";
+import { openMerchantConsole } from "../merchant/MerchantApp";
+import { Landing, type LandingRole } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
 import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
@@ -69,6 +70,7 @@ export function MemberApp() {
   const [accountOpen, setAccountOpen] = useState(onAccountPath);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [role, setRole] = useState<LandingRole>("member");
 
   const signedIn = useCallback((v: AccountView | null) => {
     setView(v);
@@ -209,6 +211,9 @@ export function MemberApp() {
         biltAvailable={window.location.port === "45454"}
         busy={busy}
         error={authError}
+        role={role}
+        onRoleChange={setRole}
+        onMerchant={openMerchantConsole}
       />
     );
   }

@@ -1,12 +1,14 @@
-// Merchant console: Today, Suggestions (with the offer rule form) and Results.
+// Merchant console: Live (sales, stock and the agent), Today, Suggestions (with the offer rule form) and Results.
 // Merchant screens show groups and totals only. Never a member name, address, phone or location.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { OfferRule, RulesRequest, Suggestion } from "../../lib/contract";
 import { Badge, SimulatedBadge } from "../ui/components";
+import type { AgentAlert } from "./agent";
 import { postRule, type SaveRule } from "./api";
 import { fakeMerchantData, type MerchantData } from "./data";
-import { GROUP_LABEL, offerText } from "./labels";
+import { clockLabel, GROUP_LABEL, offerText } from "./labels";
+import { LiveScreen } from "./LiveScreen";
 import { ResultsScreen } from "./ResultsScreen";
 import { draftFromSuggestion, isAlreadyActive, type RuleDraft } from "./rule-draft";
 import { RuleForm } from "./RuleForm";
@@ -16,8 +18,9 @@ import { longestSlowWindow } from "./traffic";
 import "../styles/tokens.css";
 import "./merchant.css";
 
-type Tab = "today" | "suggestions" | "results";
+type Tab = "live" | "today" | "suggestions" | "results";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "live", label: "Live" },
   { id: "today", label: "Today" },
   { id: "suggestions", label: "Suggestions" },
   { id: "results", label: "Results" },
@@ -26,18 +29,28 @@ const TABS: { id: Tab; label: string }[] = [
 export interface MerchantConsoleProps {
   data?: MerchantData;
   saveRule?: SaveRule;
+  onSignOut?: () => void;
+  /** True right after sign-in: greet the merchant and show the agent's first check. */
+  welcome?: boolean;
 }
 
 const keyOf = (s: Suggestion) => `${s.target_group}-${s.offer_type}-${s.offer_value}`;
 
-export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }: MerchantConsoleProps) {
-  const [tab, setTab] = useState<Tab>("today");
+export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, onSignOut, welcome = false }: MerchantConsoleProps) {
+  const [tab, setTab] = useState<Tab>("live");
   const [rules, setRules] = useState<OfferRule[]>(data.rules);
   const [handled, setHandled] = useState<Set<string>>(new Set());
+  // The boost the autopilot runs now. It shows in Today with the merchant's own rules.
+  const [autoRule, setAutoRule] = useState<OfferRule | null>(null);
+  const onAutopilotRule = useCallback((r: RulesRequest | null) => {
+    setAutoRule(r ? { ...r, id: "autopilot", status: "active", created_at: new Date().toISOString() } : null);
+  }, []);
   const [form, setForm] = useState<{ suggestion: Suggestion; draft: RuleDraft; mode: "approve" | "edit" } | null>(null);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() =>
+    welcome ? `Welcome back, ${data.merchant.name}.` : null,
+  );
 
   const open = (s: Suggestion, mode: "approve" | "edit") => {
     setForm({ suggestion: s, draft: draftFromSuggestion(s, longestSlowWindow(data.traffic)), mode });
@@ -62,6 +75,46 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }
     }
   };
 
+  // The agent's rule, saved as it is. Throws so the Live screen can show the error on the card.
+  const approveAlert = async (a: AgentAlert) => {
+    if (!a.proposal) return;
+    const saved = await saveRule(a.proposal.rule);
+    setRules((r) => [...r, saved]);
+    setNotice(
+      `Started: ${offerText(saved.offer_type, saved.offer_value)} for ${GROUP_LABEL[saved.target_group].toLowerCase()}, ` +
+        `${clockLabel(saved.hours.open)} to ${clockLabel(saved.hours.close)}. Members nearby see it now.`,
+    );
+  };
+
+  const editAlert = (a: AgentAlert) => {
+    if (!a.proposal) return;
+    const r = a.proposal.rule;
+    const suggestion: Suggestion = {
+      target_group: r.target_group,
+      group_size: 0,
+      reason: a.title,
+      offer_type: r.offer_type,
+      offer_value: r.offer_value,
+      expected_cost_cents: a.proposal.expected_cost_cents,
+      expected_return_cents: a.proposal.expected_return_cents,
+      is_estimate: true,
+    };
+    const draft = draftFromSuggestion(suggestion, r.hours);
+    setForm({
+      suggestion,
+      draft: { ...draft, cost_usd: (r.offer_cost_cents / 100).toFixed(2), daily_limit: String(r.daily_limit) },
+      mode: "edit",
+    });
+    setServerError(null);
+    setNotice(null);
+  };
+
+  // Pause is kept in this browser only. There is no pause endpoint yet.
+  const pause = (ids: string[]) => {
+    setRules((list) => list.map((r) => (ids.includes(r.id) ? { ...r, status: "paused" } : r)));
+    setNotice(`Paused ${ids.length === 1 ? "1 offer" : `${ids.length} offers`} while you are busy.`);
+  };
+
   const skip = (s: Suggestion) => {
     setHandled((h) => new Set(h).add(keyOf(s)));
     setNotice(`Skipped: ${GROUP_LABEL[s.target_group].toLowerCase()}.`);
@@ -72,6 +125,17 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }
 
   return (
     <div className="m-app">
+      <div className="m-topbar">
+        <div className="m-brand">
+          <span className="m-brand__mark" aria-hidden="true" />
+          <span className="m-brand__name">Pointers for Business</span>
+        </div>
+        {onSignOut && (
+          <button type="button" className="m-pill" onClick={onSignOut}>
+            Sign out
+          </button>
+        )}
+      </div>
       <header className="m-header">
         <div>
           <p className="m-eyebrow">Merchant console</p>
@@ -80,7 +144,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }
         {data.simulated && (
           <div className="m-header__badge">
             <SimulatedBadge />
-            <span className="m-muted">All numbers are demo data.</span>
+            <span className="m-muted m-header__note">All numbers are demo data.</span>
           </div>
         )}
       </header>
@@ -110,8 +174,33 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule }
       )}
 
       <main className="m-main">
+        {tab === "live" &&
+          (form ? (
+            <RuleForm
+              key={keyOf(form.suggestion) + form.mode}
+              merchantId={data.merchant.id}
+              initial={form.draft}
+              mode={form.mode}
+              saving={saving}
+              serverError={serverError}
+              onSave={save}
+              onCancel={() => setForm(null)}
+            />
+          ) : (
+            <LiveScreen
+              merchantId={data.merchant.id}
+              traffic={data.traffic}
+              rules={rules}
+              onApprove={approveAlert}
+              onEdit={editAlert}
+              onPause={pause}
+              startChecking={welcome}
+              merchantName={data.merchant.name}
+              onAutopilotRule={onAutopilotRule}
+            />
+          ))}
         {tab === "today" && (
-          <TodayScreen traffic={data.traffic} rules={rules} onSeeSuggestions={() => setTab("suggestions")} />
+          <TodayScreen traffic={data.traffic} rules={autoRule ? [...rules, autoRule] : rules} onSeeSuggestions={() => setTab("suggestions")} />
         )}
         {tab === "suggestions" &&
           (form ? (
