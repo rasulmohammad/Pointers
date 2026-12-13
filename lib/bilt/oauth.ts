@@ -32,6 +32,8 @@ export function buildAuthUrl(state: string, challenge: string): string {
     code_challenge: challenge,
     code_challenge_method: "S256",
     state,
+    // Bilt shows its login page every time, also when bilt.com remembers the member.
+    prompt: "login",
   }).toString();
   return url.toString();
 }
@@ -125,4 +127,14 @@ export function decodeIdToken(idToken: string): BiltIdentity {
     email: str(claims.email),
     name: str(claims.name) ?? fullName ?? str(claims.preferred_username),
   };
+}
+
+/** Asks Bilt to cancel a refresh token. Bilt then issues no new access token for it. */
+export async function revokeToken(refreshToken: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  const res = await fetchFn(BILT.revokeUrl, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: BILT.clientId, token: refreshToken, token_type_hint: "refresh_token" }).toString(),
+  });
+  if (!res.ok) throw new Error(`Bilt revoke failed with status ${res.status}`);
 }

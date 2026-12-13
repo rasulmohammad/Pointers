@@ -38,6 +38,10 @@ export interface BiltRepo {
   /** Returns null when the session is unknown or expired. */
   getSessionMember(sessionId: string, now?: number): Promise<string | null>;
   deleteSession(sessionId: string): Promise<void>;
+  /** Log out: deletes every session of the member and the stored Bilt tokens. Keeps the member row and snapshots. */
+  signOutMember(memberId: string): Promise<void>;
+  /** Deletes stored Bilt tokens of members with no live session (a closed or crashed browser). */
+  deleteOrphanAccounts(now?: number): Promise<void>;
   /** Deletes the old snapshots of the member, saves the new ones and sets last_synced_at. */
   replaceSnapshots(memberId: string, snaps: ToolSnapshot[], syncedAt: string): Promise<void>;
   getSnapshots(memberId: string): Promise<ToolSnapshot[]>;
@@ -143,6 +147,17 @@ export class MemoryBiltRepo implements BiltRepo {
 
   async deleteSession(sessionId: string) {
     this.sessions.delete(sessionId);
+  }
+
+  async signOutMember(memberId: string) {
+    for (const [id, s] of this.sessions) if (s.member_id === memberId) this.sessions.delete(id);
+    this.accounts.delete(memberId);
+  }
+
+  async deleteOrphanAccounts(now = Date.now()) {
+    for (const [id, s] of this.sessions) if (s.expires_at <= now) this.sessions.delete(id);
+    const live = new Set([...this.sessions.values()].map((s) => s.member_id));
+    for (const memberId of this.accounts.keys()) if (!live.has(memberId)) this.accounts.delete(memberId);
   }
 
   async replaceSnapshots(memberId: string, snaps: ToolSnapshot[], syncedAt: string) {

@@ -39,6 +39,11 @@ describe("GET /api/bilt/login", () => {
     expect(to.searchParams.get("redirect_uri")).toBe("http://localhost:45454/callback");
     expect(res.headers.get("set-cookie")).toMatch(/pointers_oauth=.+HttpOnly/i);
   });
+
+  it("asks Bilt to show its login page every time", async () => {
+    const res = await login(new Request("http://localhost:45454/api/bilt/login"));
+    expect(new URL(res.headers.get("location")!).searchParams.get("prompt")).toBe("login");
+  });
 });
 
 describe("sign-in with FAKE_BILT", () => {
@@ -99,5 +104,86 @@ describe("POST /api/demo-login", () => {
 describe("GET /api/me", () => {
   it("is 401 without a session", async () => {
     expect((await me(new Request("http://localhost/api/me"))).status).toBe(401);
+  });
+});
+
+/** Signs in through the fake Bilt flow and returns the session cookie. */
+async function fakeSignIn(): Promise<string> {
+  vi.stubEnv("FAKE_BILT", "true");
+  const start = await login(new Request("http://localhost:45454/api/bilt/login"));
+  const cb = await callback(
+    new Request(`http://localhost:45454${start.headers.get("location")}`, { headers: { cookie: cookiesFrom(start) } }),
+  );
+  return cookiesFrom(cb);
+}
+
+describe("tokens live only while the member is signed in", () => {
+  const MEMBER = "web_bilt_fake-member";
+
+  it("uses a browser-session cookie, so closing the browser signs out", async () => {
+    vi.stubEnv("FAKE_BILT", "true");
+    const start = await login(new Request("http://localhost:45454/api/bilt/login"));
+    const cb = await callback(
+      new Request(`http://localhost:45454${start.headers.get("location")}`, { headers: { cookie: cookiesFrom(start) } }),
+    );
+    const session = cb.headers.getSetCookie().find((c) => c.startsWith("pointers_session="))!;
+    expect(session).not.toMatch(/Max-Age/i);
+  });
+
+  it("log out deletes the stored tokens and every session of the member", async () => {
+    const first = await fakeSignIn();
+    const second = await fakeSignIn();
+    expect(await repo.getAccount(MEMBER)).not.toBeNull();
+
+    await logout(new Request("http://localhost/api/bilt/logout", { method: "POST", headers: { cookie: first } }));
+
+    expect(await repo.getAccount(MEMBER)).toBeNull();
+    expect((await me(new Request("http://localhost/api/me", { headers: { cookie: second } }))).status).toBe(401);
+  });
+
+  it("log out asks Bilt to cancel the refresh token", async () => {
+    vi.stubEnv("FAKE_BILT", "false");
+    const { encrypt } = await import("../../lib/bilt/crypto");
+    const key = process.env.BILT_TOKEN_KEY!;
+    await repo.upsertMember(MEMBER);
+    await repo.upsertAccount({
+      member_id: MEMBER,
+      bilt_sub: "fake-member",
+      email: null,
+      name: null,
+      access_token_enc: encrypt("access", key),
+      refresh_token_enc: encrypt("refresh-123", key),
+      access_expires_at: Date.now() + 60_000,
+      refresh_expires_at: null,
+    });
+    const sid = await repo.createSession(MEMBER, 60_000);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+
+    await logout(new Request("http://localhost/api/bilt/logout", { method: "POST", headers: { cookie: `pointers_session=${sid}` } }));
+
+    const call = fetchSpy.mock.calls.find(([u]) => String(u).endsWith("/protocol/openid-connect/revoke"));
+    expect(call).toBeDefined();
+    expect(String(call![1]?.body)).toContain("token=refresh-123");
+    expect(await repo.getAccount(MEMBER)).toBeNull();
+  });
+
+  it("deletes tokens whose sessions all expired at the next sign-in", async () => {
+    await repo.upsertMember("web_bilt_old");
+    await repo.upsertAccount({
+      member_id: "web_bilt_old",
+      bilt_sub: "old",
+      email: null,
+      name: null,
+      access_token_enc: "v1.x",
+      refresh_token_enc: null,
+      access_expires_at: 0,
+      refresh_expires_at: null,
+    });
+    await repo.createSession("web_bilt_old", -1000);
+
+    await fakeSignIn();
+
+    expect(await repo.getAccount("web_bilt_old")).toBeNull();
+    expect(await repo.getAccount(MEMBER)).not.toBeNull();
   });
 });

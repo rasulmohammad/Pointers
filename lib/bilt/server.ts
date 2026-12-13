@@ -5,7 +5,7 @@ import { clearCookie, readCookie, serializeCookie, SESSION_COOKIE } from "./cook
 import { decrypt, encrypt, readTokenKey } from "./crypto";
 import { fixtureSnapshots } from "./fixtures";
 import { McpAuthError, syncAccount } from "./mcp";
-import { refreshTokens } from "./oauth";
+import { refreshTokens, revokeToken } from "./oauth";
 import { DEMO_MEMBER_ID, type BiltRepo } from "./repo";
 import { createSqlBiltRepo } from "./repo-sql";
 import type { BiltIdentity, BiltTokens, ToolSnapshot } from "./types";
@@ -15,7 +15,8 @@ type Env = Record<string, string | undefined>;
 /** FAKE_BILT=true: no call to Bilt. Sign-in and sync use fixture data. */
 export const useFakeBilt = (env: Env = process.env) => env.FAKE_BILT === "true";
 
-export const SESSION_TTL_MS = 5 * 24 * 60 * 60 * 1000;
+/** Longest session. The browser cookie also ends when the browser closes. */
+export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 /** Shortest time between two syncs of one member. */
 export const MIN_SYNC_GAP_MS = 2 * 60 * 1000;
 
@@ -37,7 +38,8 @@ export async function sessionMember(req: Request, r: BiltRepo = getBiltRepo()): 
   return id ? r.getSessionMember(id) : null;
 }
 
-export const sessionCookie = (id: string) => serializeCookie(SESSION_COOKIE, id, { maxAgeSeconds: SESSION_TTL_MS / 1000 });
+// No Max-Age: the cookie ends when the browser closes, so a closed or crashed browser must sign in again.
+export const sessionCookie = (id: string) => serializeCookie(SESSION_COOKIE, id, {});
 export const clearSessionCookie = () => clearCookie(SESSION_COOKIE);
 
 export const jsonError = (status: number, error: string) => Response.json({ error }, { status });
@@ -57,6 +59,7 @@ export async function signInMember(
 ): Promise<{ memberId: string; sessionId: string }> {
   const key = readTokenKey(env);
   const memberId = memberIdFor(identity.sub);
+  await r.deleteOrphanAccounts();
   await r.upsertMember(memberId);
   await r.upsertAccount({
     member_id: memberId,
@@ -70,6 +73,28 @@ export async function signInMember(
   });
   const sessionId = await r.createSession(memberId, SESSION_TTL_MS);
   return { memberId, sessionId };
+}
+
+/**
+ * Log out. Asks Bilt to cancel the refresh token, then deletes the stored tokens and
+ * every session of the member. A failed cancel at Bilt does not stop the delete.
+ */
+export async function signOutMember(
+  memberId: string,
+  r: BiltRepo = getBiltRepo(),
+  env: Env = process.env,
+  fetchFn: typeof fetch = fetch,
+): Promise<void> {
+  const account = await r.getAccount(memberId);
+  if (account?.refresh_token_enc && !useFakeBilt(env)) {
+    try {
+      await revokeToken(decrypt(account.refresh_token_enc, readTokenKey(env)), fetchFn);
+    } catch (err) {
+      logError("bilt revoke", err);
+    }
+  }
+  await r.signOutMember(memberId);
+  await r.deleteOrphanAccounts();
 }
 
 export class NeedsSignInError extends Error {}

@@ -5,6 +5,8 @@ export const BILT = {
   clientId: "hackathon-connector",
   authUrl: "https://www.bilt.com/realms/BILT/protocol/openid-connect/auth",
   tokenUrl: "https://www.bilt.com/realms/BILT/protocol/openid-connect/token",
+  // From https://www.bilt.com/realms/BILT/.well-known/openid-configuration.
+  revokeUrl: "https://www.bilt.com/realms/BILT/protocol/openid-connect/revoke",
   mcpUrl: "https://mcp.bilt.com/mcp",
   // Bilt accepts only this exact address for the hackathon client.
   redirectUri: "http://localhost:45454/callback",

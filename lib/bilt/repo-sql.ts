@@ -108,6 +108,18 @@ export function createSqlBiltRepo(): BiltRepo {
       await sql`delete from bilt_session where id = ${sessionId}`;
     },
 
+    async signOutMember(memberId) {
+      await sql`delete from bilt_session where member_id = ${memberId}`;
+      await sql`delete from bilt_account where member_id = ${memberId}`;
+    },
+
+    async deleteOrphanAccounts(now = Date.now()) {
+      const at = new Date(now).toISOString();
+      await sql`delete from bilt_session where expires_at <= ${at}`;
+      await sql`delete from bilt_account a
+                where not exists (select 1 from bilt_session s where s.member_id = a.member_id and s.expires_at > ${at})`;
+    },
+
     async replaceSnapshots(memberId, snaps, syncedAt) {
       // One row for each tool, like the primary key. The last one wins.
       const unique = [...new Map(snaps.map((s) => [s.tool, s])).values()];
