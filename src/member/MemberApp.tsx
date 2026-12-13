@@ -13,7 +13,7 @@ import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
 import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
 import { DestinationScreen } from "./DestinationScreen";
 import { legacyCleanup } from "./legacyCleanup";
-import { saveMemberOptIn } from "./memberApi";
+import { resyncOptIn, saveMemberOptIn } from "./memberApi";
 import { NearbyScreen } from "./NearbyScreen";
 import type { StoredSetup } from "./setupStore";
 import { useLiveLocation } from "./useLiveLocation";
@@ -76,7 +76,10 @@ export function MemberApp() {
   const signedIn = useCallback((v: AccountView | null) => {
     setView(v);
     setCurrentMemberId(v?.member_id ?? null);
-    if (v) setLive(loadLiveRewards(v.member_id));
+    if (!v) return;
+    const loaded = loadLiveRewards(v.member_id);
+    setLive(loaded);
+    void resyncOptIn(v.member_id, loaded);
   }, []);
 
   useEffect(() => {

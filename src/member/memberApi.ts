@@ -2,6 +2,8 @@
 // Saves the member's live rewards choice on the server (POST /api/member).
 // The body has the member id, the phone number and the text opt-in. Never a position.
 
+import { isLiveRewardsOn, type LiveRewardsState } from "./authStore";
+
 export interface MemberOptInBody {
   member_id: string;
   phone: string | null;
@@ -29,4 +31,23 @@ export async function saveMemberOptIn(body: MemberOptInBody): Promise<void> {
   }
   // `res` is null only in dev, and the branch above returns then.
   if (!res?.ok) throw new Error(`POST /api/member failed with status ${res?.status}`);
+}
+
+/**
+ * On each sign-in, saves the phone from this device on the server again, if texts are on.
+ * The phone keeps the number per member. Without this, the server member can have no number
+ * while the phone shows texts as on, and the server then sends no text.
+ * A failure only logs, so sign-in never breaks.
+ */
+export async function resyncOptIn(
+  memberId: string,
+  live: LiveRewardsState,
+  save: (body: MemberOptInBody) => Promise<void> = saveMemberOptIn,
+): Promise<void> {
+  if (!isLiveRewardsOn(live)) return;
+  try {
+    await save({ member_id: memberId, phone: live.phone, opted_in_texts: true });
+  } catch (err) {
+    console.warn("Could not save the text opt-in on the server again.", err);
+  }
 }

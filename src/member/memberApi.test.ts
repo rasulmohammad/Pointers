@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { saveMemberOptIn } from "./memberApi";
+import { resyncOptIn, saveMemberOptIn } from "./memberApi";
 
 const BODY = { member_id: "web_1", phone: "+12125550123", opted_in_texts: true };
 
@@ -54,5 +54,28 @@ describe("saveMemberOptIn", () => {
     await expect(saveMemberOptIn(BODY)).rejects.toThrow("status 404");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     await expect(saveMemberOptIn(BODY)).rejects.toThrow("offline");
+  });
+});
+
+describe("resyncOptIn", () => {
+  const on = { location: "allowed" as const, phone: "+12125550123", phoneAsked: true };
+
+  it("saves the phone on the server again when texts are on for this member", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    await resyncOptIn("web_demo_x", on, save);
+    expect(save).toHaveBeenCalledWith({ member_id: "web_demo_x", phone: "+12125550123", opted_in_texts: true });
+  });
+
+  it("sends nothing when the member has no phone or no location", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    await resyncOptIn("web_demo_x", { ...on, phone: null }, save);
+    await resyncOptIn("web_demo_x", { ...on, location: "declined" }, save);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("only logs a failure, so sign-in never breaks", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(resyncOptIn("web_demo_x", on, vi.fn().mockRejectedValue(new Error("500")))).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
   });
 });
