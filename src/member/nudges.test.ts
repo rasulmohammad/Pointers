@@ -122,10 +122,10 @@ describe("stepVisit", () => {
   });
 });
 
-describe("stepVisit with the text rule (60 m, 1 minute)", () => {
-  // 0.0004 degree of latitude south of Ruby's Kitchen is about 44 m. 0.0007 is about 78 m.
-  const near = (seconds: number) => pt(40.7420, -74.0061, seconds);
-  const far = (seconds: number) => pt(40.7417, -74.0061, seconds);
+describe("stepVisit with the text rule (200 m, 1 minute)", () => {
+  // 0.0013 degree of latitude south of Ruby's Kitchen is about 145 m. 0.0022 is about 245 m.
+  const near = (seconds: number) => pt(40.7411, -74.0061, seconds);
+  const far = (seconds: number) => pt(40.7402, -74.0061, seconds);
 
   function run(points: GeoPoint[]) {
     let state = initialVisitState;
@@ -133,7 +133,7 @@ describe("stepVisit with the text rule (60 m, 1 minute)", () => {
     const reported = new Set<string>();
     for (const p of points) {
       const ranked = computeNearby({ history: [p], places, cards, linkedCardIds: [] }).ranked;
-      const step = stepVisit(state, p, ranked, reported, TEXT_RADIUS_METRES, TEXT_DWELL_MS);
+      const step = stepVisit(state, p, ranked, reported, TEXT_RADIUS_METRES, TEXT_DWELL_MS, true);
       state = step.state;
       if (step.visited) {
         hits.push(step.visited);
@@ -143,7 +143,11 @@ describe("stepVisit with the text rule (60 m, 1 minute)", () => {
     return hits;
   }
 
-  it("fires one time after a stay of 1 minute within 60 m", () => {
+  it("uses 200 m", () => {
+    expect(TEXT_RADIUS_METRES).toBe(200);
+  });
+
+  it("fires one time after a stay of 1 minute about 145 m from the partner", () => {
     const points = Array.from({ length: 10 }, (_, i) => near(i * 10)); // 0 to 90 s
     expect(run(points)).toEqual(["p1"]);
   });
@@ -152,8 +156,48 @@ describe("stepVisit with the text rule (60 m, 1 minute)", () => {
     expect(run([near(0), near(TEXT_DWELL_MS / 1000 - 1)])).toEqual([]);
   });
 
-  it("does not fire for a stay more than 60 m away", () => {
+  it("does not fire for a stay more than 200 m away", () => {
     expect(run([far(0), far(30), far(90)])).toEqual([]);
+  });
+});
+
+describe("stepVisit sticky target (text rule)", () => {
+  // Two partners at almost the same distance. Indoor GPS drift swaps which one is closer.
+  const [a, b] = places.filter((p) => p.partner).slice(0, 2);
+  const row = (place: (typeof places)[number], distanceMetres: number) =>
+    ({ place, distanceMetres, valueCents: 0, ahead: false, open: null, bestCard: null, score: 0 }) as RankedPlace;
+  // Seconds 0 to 90. A is closer on even steps, B on odd steps.
+  const steps = Array.from({ length: 10 }, (_, i) => ({
+    point: pt(0, 0, i * 10),
+    ranked: i % 2 === 0 ? [row(a, 150), row(b, 160)] : [row(a, 165), row(b, 155)],
+  }));
+
+  function run(sticky: boolean, input = steps) {
+    let state = initialVisitState;
+    const hits: string[] = [];
+    for (const s of input) {
+      const step = stepVisit(state, s.point, s.ranked, new Set(hits), TEXT_RADIUS_METRES, TEXT_DWELL_MS, sticky);
+      state = step.state;
+      if (step.visited) hits.push(step.visited);
+    }
+    return hits;
+  }
+
+  it("keeps the first closest partner while it stays in range, and fires after 1 minute", () => {
+    expect(run(true)).toEqual([a.id]);
+  });
+
+  it("without sticky, the swaps reset the timer and nothing fires", () => {
+    expect(run(false)).toEqual([]);
+  });
+
+  it("switches to the closest partner when the target leaves the range", () => {
+    const input = Array.from({ length: 10 }, (_, i) => ({
+      point: pt(0, 0, i * 10),
+      ranked: i === 0 ? [row(a, 150), row(b, 160)] : [row(a, 250), row(b, 160)],
+    }));
+    // A is out of range from 10 s. B is the target from 10 s and fires at 70 s.
+    expect(run(true, input)).toEqual([b.id]);
   });
 });
 

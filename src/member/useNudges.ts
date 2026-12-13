@@ -17,7 +17,7 @@ export interface ServerReply {
   reason: string;
 }
 
-/** The text check right now: the partner within 60 m and how long the member has stayed. */
+/** The text check right now: the partner within 200 m and how long the member has stayed. */
 export interface TextCheck {
   placeName: string;
   seconds: number;
@@ -34,8 +34,9 @@ interface UseNudgesArgs {
 
 /**
  * Runs the text and visit rules on each new position. The app shows no pop-up: the offer goes by text only.
- * Text: a stay of 1 minute within 60 m of the closest partner sends one "near_partner" event
- * for each place in each walk. The server then decides on the offer and sends the text.
+ * Text: a stay of 1 minute within 200 m of the closest partner sends one "near_partner" event.
+ * The first closest partner stays the target while it is within 200 m. Each place gets one event
+ * in each walk. The server then decides on the offer and sends the text.
  */
 export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_MEMBER_ID }: UseNudgesArgs) {
   const visited = useRef(new Set<string>());
@@ -82,8 +83,8 @@ export function useNudges({ ranked, here, memberId = currentMemberId() ?? DEMO_M
         .catch((err: unknown) => console.error("visited event failed", err));
     }
 
-    // Text: stay within 60 m of a partner for 1 minute. One request in flight at a time.
-    const textStep = stepVisit(textState.current, here, ranked, texted.current, TEXT_RADIUS_METRES, TEXT_DWELL_MS);
+    // Text: stay within 200 m of the target partner for 1 minute. One request in flight at a time.
+    const textStep = stepVisit(textState.current, here, ranked, texted.current, TEXT_RADIUS_METRES, TEXT_DWELL_MS, true);
     textState.current = textStep.state;
     const near = ranked.find((x) => x.place.id === textStep.state.placeId);
     setTextCheck(
