@@ -2,6 +2,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
+import { formatRate } from "../ui/format";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import { TOP_PLACE_MARK_HEIGHT, TOP_PLACE_MARK_WIDTH, topPlaceMarkHtml } from "../ui/TopPlaceMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
@@ -56,6 +57,29 @@ export interface MapPlace {
   /** The best place right now gets a larger pin. */
   top: boolean;
   closed: boolean;
+  /** The Bilt multiplier stored for the place (bilt_points_rate). The label shows it after the name, for example "4x". */
+  biltRate?: number | null;
+}
+
+/**
+ * The text of the pin label: the name, then the multiplier in the color of the pin.
+ * A place with no Bilt rate shows only its name.
+ */
+function PinLabel({ place }: { place: MapPlace }) {
+  const rate = place.biltRate ?? 0;
+  return (
+    <>
+      {place.name}
+      {rate > 0 && (
+        <>
+          {" · "}
+          <span className={place.closed ? "ui-map-tip__rate ui-map-tip__rate--closed" : "ui-map-tip__rate"}>
+            {formatRate(rate)}
+          </span>
+        </>
+      )}
+    </>
+  );
 }
 
 interface MapViewProps {
@@ -144,7 +168,7 @@ function PinTapAreas({
                 When SHOW_TOP_PIN is on, the top place has its label on the red pin (in MapView). */}
             {!(SHOW_TOP_PIN && p.top) && (
               <Tooltip direction="top" offset={[0, -PIN_RADIUS - 4]} opacity={1} className="ui-map-tip">
-                {p.name}
+                <PinLabel place={p} />
               </Tooltip>
             )}
           </CircleMarker>
@@ -279,7 +303,7 @@ export function MapView({
             eventHandlers={{ click: () => onSelectPlace?.(p.id) }}
           >
             <Tooltip direction="top" offset={[0, -4]} opacity={1} className="ui-map-tip">
-              {p.name}
+              <PinLabel place={p} />
             </Tooltip>
           </Marker>
         ) : (

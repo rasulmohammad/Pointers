@@ -722,6 +722,16 @@
   border-top-color: var(--color-bg);
 }
 
+/* The Bilt multiplier in a pin label ("4x"): the same color as the pin. Bronze when open, grey when closed. */
+.ui-map-tip__rate {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.ui-map-tip__rate--closed {
+  color: var(--color-border);
+}
+
 /* No browser focus ring on a pin after a mouse click or tap. Keyboard focus still shows it. */
 .leaflet-container path.leaflet-interactive:focus:not(:focus-visible) {
   outline: none;

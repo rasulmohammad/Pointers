@@ -91,10 +91,10 @@ const accountContext: AgentContext = {
 
 // Fake places near Chelsea Market for the map section. The first is the top place. It is a circle like the others (SHOW_TOP_PIN is off in MapView).
 const GALLERY_PINS: MapPlace[] = [
-  { id: "g1", name: "Top place", lat: 40.7429, lng: -74.0066, top: true, closed: false },
-  { id: "g2", name: "Open place", lat: 40.7421, lng: -74.0051, top: false, closed: false },
+  { id: "g1", name: "Top place", lat: 40.7429, lng: -74.0066, top: true, closed: false, biltRate: 4 },
+  { id: "g2", name: "Open place", lat: 40.7421, lng: -74.0051, top: false, closed: false, biltRate: 1.5 },
   { id: "g3", name: "Open place 2", lat: 40.7417, lng: -74.0069, top: false, closed: false },
-  { id: "g4", name: "Closed place", lat: 40.7430, lng: -74.0052, top: false, closed: true },
+  { id: "g4", name: "Closed place", lat: 40.7430, lng: -74.0052, top: false, closed: true, biltRate: 2 },
 ];
 const GALLERY_ME = { lat: 40.7424, lng: -74.0061, accuracy: 15, source: "manual" as const, timestamp: 0 };
 

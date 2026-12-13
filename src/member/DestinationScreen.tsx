@@ -65,6 +65,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
         lng: r.place.lng,
         top: i === 0 && r.open !== false,
         closed: r.open === false,
+        biltRate: r.place.partner?.bilt_points_rate ?? null,
       })),
     [rows],
   );
