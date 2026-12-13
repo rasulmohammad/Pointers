@@ -700,3 +700,29 @@
     animation: none;
   }
 }
+
+/* ---------- Map pin label ---------- */
+/* Leaflet tooltip on a place pin: a small white pill with the place name. */
+
+.leaflet-tooltip.ui-map-tip {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+}
+
+.leaflet-tooltip-top.ui-map-tip::before {
+  border-top-color: var(--color-bg);
+}
+
+/* No browser focus ring on a pin after a mouse click or tap. Keyboard focus still shows it. */
+.leaflet-container path.leaflet-interactive:focus:not(:focus-visible) {
+  outline: none;
+}

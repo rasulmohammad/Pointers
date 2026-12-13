@@ -26,7 +26,7 @@ interface NearbyScreenProps {
 }
 
 const scrollToRow = (id: string) =>
-  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
@@ -59,6 +59,7 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
     () =>
       rows.map((r, i) => ({
         id: r.place.id,
+        name: r.place.name,
         lat: r.place.lat,
         lng: r.place.lng,
         top: i === 0 && r.open !== false,
@@ -115,7 +116,15 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
   return (
     <main className="member">
       <div className="member__map member__map--tall">
-        <MapView position={position} places={pins} height={null} />
+        <MapView
+          position={position}
+          places={pins}
+          height={null}
+          onSelectPlace={(id) => {
+            setSelectedId(id);
+            scrollToRow(id);
+          }}
+        />
       </div>
 
       <section className="member__body">
