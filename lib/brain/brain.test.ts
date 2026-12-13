@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Member, Offer, OfferRule, Place, Visit } from "../contract";
 import { decideNudge, isQuietHours, type DecideInput } from "./decide";
+import { nudgeLimits } from "./assumptions";
 import { memberGroups } from "./groups";
 import { applyReply, parseReply } from "./replies";
 import { merchantStats, describeHours } from "./stats";
@@ -319,5 +320,46 @@ describe("wording", () => {
       throw new Error("down");
     }) as unknown as typeof fetch;
     expect((await composeBody(ctx, { FAKE_AI: "false", ANTHROPIC_API_KEY: "k" }, boom)).source).toBe("template");
+  });
+});
+
+describe("nudge mode (NUDGE_MODE)", () => {
+  const secondsAgo = (s: number) => new Date(NOW.getTime() - s * 1000).toISOString();
+  const quiet = new Date("2026-12-10T02:30:00Z"); // 21:30 in New York
+
+  it("defaults to test mode", () => {
+    expect(nudgeLimits({}).mode).toBe("test");
+    expect(nudgeLimits({ NUDGE_MODE: "nonsense" }).mode).toBe("test");
+  });
+
+  it("test mode: 1 nudge every 20 seconds, no quiet hours, no rule limits", () => {
+    const limits = nudgeLimits({ NUDGE_MODE: "test" });
+    expect(decideNudge(input({ limits, memberOffers: [offer({ sent_at: secondsAgo(10) })] })).reason).toBe(
+      "member_limit_reached",
+    );
+    expect(decideNudge(input({ limits, memberOffers: [offer({ sent_at: secondsAgo(25) })] })).nudge).toBe(true);
+    expect(decideNudge(input({ limits, now: quiet, rules: [rule({ hours: { open: "00:00", close: "23:59" } })] })).reason).not.toBe(
+      "quiet_hours",
+    );
+    expect(decideNudge(input({ limits, sentTodayByRule: { r1: 10 } })).nudge).toBe(true);
+  });
+
+  it("demo mode: 3 nudges in 10 minutes, no quiet hours, no rule limits", () => {
+    const limits = nudgeLimits({ NUDGE_MODE: "demo" });
+    expect(decideNudge(input({ limits, now: quiet, rules: [rule({ hours: { open: "00:00", close: "23:59" } })] })).reason).not.toBe(
+      "quiet_hours",
+    );
+    const three = ["a", "b", "c"].map((id) => offer({ id, rule_id: id, sent_at: secondsAgo(120) }));
+    expect(decideNudge(input({ limits, memberOffers: three })).reason).toBe("member_limit_reached");
+    const old = ["a", "b", "c"].map((id) => offer({ id, rule_id: id, sent_at: secondsAgo(11 * 60) }));
+    expect(decideNudge(input({ limits, memberOffers: old })).nudge).toBe(true);
+    expect(decideNudge(input({ limits, sentTodayByRule: { r1: 10 } })).nudge).toBe(true);
+  });
+
+  it("live mode keeps the design rules", () => {
+    const limits = nudgeLimits({ NUDGE_MODE: "live" });
+    expect(decideNudge(input({ limits, now: quiet })).reason).toBe("quiet_hours");
+    expect(decideNudge(input({ limits, sentTodayByRule: { r1: 10 } })).reason).toBe("daily_limit_reached");
+    expect(decideNudge(input({ limits, memberOffers: [offer({ sent_at: daysAgo(3) })] })).reason).toBe("rule_cooldown");
   });
 });
