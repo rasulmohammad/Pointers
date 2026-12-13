@@ -1,5 +1,5 @@
 import type { ErrorResponse } from "../../lib/contract";
-import { handleEvent, parseEventRequest } from "../../lib/brain/handlers";
+import { eventLogLine, handleEvent, parseEventRequest } from "../../lib/brain/handlers";
 import { checkMemberAccess } from "../../lib/bilt/server";
 import { buildDeps, fakeEventResponse, useFakeData } from "../../lib/brain/runtime";
 
@@ -18,7 +18,10 @@ export default async (req: Request): Promise<Response> => {
   }
 
   const denied = await checkMemberAccess(req, body);
-  if (denied) return denied;
+  if (denied) {
+    console.log(eventLogLine(body, denied.status, await denied.clone().json().catch(() => null)));
+    return denied;
+  }
 
   if (useFakeData()) {
     const parsed = parseEventRequest(body);
@@ -28,6 +31,7 @@ export default async (req: Request): Promise<Response> => {
 
   try {
     const result = await handleEvent(buildDeps(), body);
+    console.log(eventLogLine(body, result.status, result.body));
     return Response.json(result.body, { status: result.status });
   } catch (err) {
     console.error("event: database error", err);

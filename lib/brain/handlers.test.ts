@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventResponse, Member, Offer, OfferRule, Partner, Place, ResultsResponse, SuggestionsResponse, Visit } from "../contract";
-import { handleEvent, handleInboundText, handleResults, handleSuggestions, type Deps } from "./handlers";
+import { eventLogLine, handleEvent, handleInboundText, handleResults, handleSuggestions, type Deps } from "./handlers";
 import { createSpectrumSender, MockSender, normalizePhone, type SpectrumModule } from "./photon";
 import { fakeResultsResponse } from "../fakes";
 import { MemoryRepo } from "./repo";
@@ -358,5 +358,29 @@ describe("photon sender", () => {
     await expect(s.send("+12125550123", "x")).rejects.toThrow("no sdk");
     await expect(s.send("+12125550123", "x")).rejects.toThrow("no sdk");
     expect(tries).toBe(2);
+  });
+});
+
+describe("eventLogLine", () => {
+  const req = { member_id: "web_demo_abcdefghijklmnop", place_id: "nyc-1", kind: "near_partner" };
+
+  it("shows the decision, the channel and a short member id, never a phone", () => {
+    const offer = { channel: "in_app" } as Offer;
+    const line = eventLogLine(req, 200, { nudged: true, reason: "nudged", offer, message: "Hi" });
+    expect(line).toBe(
+      "event: status=200 member=web_demo_abc… place=nyc-1 kind=near_partner nudged=true reason=nudged channel=in_app",
+    );
+  });
+
+  it("shows a refused request with its error", () => {
+    expect(eventLogLine(req, 403, { error: "member_id does not match the session" })).toBe(
+      "event: status=403 member=web_demo_abc… place=nyc-1 kind=near_partner error=member_id does not match the session",
+    );
+  });
+
+  it("copes with a body that is not an object", () => {
+    expect(eventLogLine(null, 400, { error: "body must be JSON" })).toBe(
+      "event: status=400 member=? place=? kind=? error=body must be JSON",
+    );
   });
 });
