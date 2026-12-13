@@ -114,8 +114,8 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
 
   return (
     <main className="member">
-      <div className="member__map">
-        <MapView position={position} places={pins} />
+      <div className="member__map member__map--tall">
+        <MapView position={position} places={pins} height={null} />
       </div>
 
       <section className="member__body">

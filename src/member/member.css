@@ -18,6 +18,14 @@
   border-bottom: 1px solid var(--color-divider);
 }
 
+/* Nearby: the map takes about half the screen, so the walk is easy to follow.
+ * vh first for old Safari, then svh (does not jump when the browser bar hides). */
+.member__map--tall .leaflet-container {
+  height: 52vh;
+  height: min(52svh, 460px);
+  min-height: 280px;
+}
+
 .member__body {
   display: flex;
   flex-direction: column;
