@@ -75,8 +75,8 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
 
   return (
     <main className="member destination">
-      <div className={`member__map destination__map${chosen ? "" : " destination__map--off"}`}>
-        <MapView position={chosen ? here : null} places={pins} />
+      <div className={`member__map member__map--tall destination__map${chosen ? "" : " destination__map--off"}`}>
+        <MapView position={chosen ? here : null} places={pins} height={null} />
         {!chosen && (
           <div className="destination__veil" aria-hidden="true">
             <svg className="destination__x" viewBox="0 0 100 100" preserveAspectRatio="none">
