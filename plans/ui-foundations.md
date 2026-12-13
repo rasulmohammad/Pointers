@@ -136,7 +136,7 @@ These files are not in my list. I will not edit them.
 8. `src/member/NearbyScreen.tsx`: when `position.accuracy` is worse than 30 m and 2 or 3 places are within about 30 m, show `WhichPlace`. Reason: DESIGN.md, "Low GPS confidence".
 9. Optional: use `NothingNearby` and `LoadError` from `src/ui/states.tsx` in place of the plain text, so all states look the same.
 
-10. `src/member/MapView.tsx`: use a plain light map style, for example CARTO Positron (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, attribution "© OpenStreetMap contributors © CARTO"). Reason: the OpenStreetMap tiles draw many small colored icons (some blue). Members confuse them with our markers. A plain map also matches the new clean look.
+10. Done in PR (`ui/map-mono`): black and white map. OpenStreetMap tiles with a CSS grayscale filter (`.member-map-tiles` in `member.css`). CARTO Positron was tried and rejected: it now needs an API key.
 11. `src/member/member.css` and `NearbyScreen.tsx`: show the list as a white bottom sheet over the map (top radius `--radius-lg`, `--shadow-sheet`, a grey handle), with one screen title. Reason: the new look (see `docs/brand.md`, "Look").
 
 12. `src/member/MapView.tsx`: show the member's position with `LocationMark` from `src/ui/LocationMark.tsx` (a Leaflet `divIcon`), in place of the blue `CircleMarker`. Keep the accuracy `Circle`, in a neutral color. Reason: Nikita's request. The brand mark shows "you are here".
@@ -164,5 +164,6 @@ None. If a task needs a dependency (for example a test library for components), 
 - Not checked: smooth re-ordering on a real iPhone and Android phone. Guess: iOS Safari 18 and Chrome on Android support View Transitions. Older browsers update the list without motion.
 - Restyle (Dec 12, Nikita's request): new look close to the Bilt member app. Bronze accent and value, pill buttons, large borderless cards with soft shadow, neutral trust badges, "No rewards" in place of "$0 back". Map pins turn bronze on their own (MapView reads the tokens). Checked: member app at 390 px with a fake position, gallery, merchant console at desktop width.
 - Location mark: `src/ui/LocationMark.tsx` draws the Bilt brick mark on a black badge with a pulse, plus a neutral `dot` fallback. In the gallery. Checked at 390 px. Not checked on a real Leaflet map, because `MapView` is Diana's file (request 12).
+- Known gotcha: CARTO basemaps need an API key now (tiles show "API KEY REQUIRED"). Use the OSM tiles with the grayscale filter.
 - `tokens.css` now sets `box-sizing: border-box` for all elements. Without it, inputs with padding were 68 px tall.
 - Change from the approved plan: `#0b7a4b` has 5.4:1 contrast on white, so it is used for fills only. Money text uses `--color-value` `#075c38` (8.1:1).
