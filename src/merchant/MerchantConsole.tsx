@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import type { OfferRule, RulesRequest, Suggestion } from "../../lib/contract";
 import { Badge, SimulatedBadge } from "../ui/components";
 import type { AgentAlert } from "./agent";
-import { postRule, type SaveRule } from "./api";
+import { makeBoostBlaster, postRule, type SaveRule } from "./api";
 import { fakeMerchantData, type MerchantData } from "./data";
 import { clockLabel, GROUP_LABEL, offerText } from "./labels";
 import { LiveScreen } from "./LiveScreen";
@@ -34,6 +34,10 @@ export interface MerchantConsoleProps {
   welcome?: boolean;
 }
 
+// One text blast per page load, on the first boost start. A module value, so React strict mode
+// and a new console after sign-in do not send it again.
+const blastOnBoost = makeBoostBlaster();
+
 const keyOf = (s: Suggestion) => `${s.target_group}-${s.offer_type}-${s.offer_value}`;
 
 export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, onSignOut, welcome = false }: MerchantConsoleProps) {
@@ -42,9 +46,23 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
   const [handled, setHandled] = useState<Set<string>>(new Set());
   // The boost the autopilot runs now. It shows in Today with the merchant's own rules.
   const [autoRule, setAutoRule] = useState<OfferRule | null>(null);
-  const onAutopilotRule = useCallback((r: RulesRequest | null) => {
-    setAutoRule(r ? { ...r, id: "autopilot", status: "active", created_at: new Date().toISOString() } : null);
-  }, []);
+  // The demo ID is a placeholder. The text blast reply gives the real one.
+  const [merchantId, setMerchantId] = useState(data.merchant.id);
+  const merchantName = data.merchant.name;
+  const onAutopilotRule = useCallback(
+    (r: RulesRequest | null) => {
+      setAutoRule(r ? { ...r, id: "autopilot", status: "active", created_at: new Date().toISOString() } : null);
+      // When the first boost starts: text the past customers from the last 7 days. Counts only.
+      const sending = blastOnBoost(merchantName, r);
+      if (!sending) return;
+      setNotice("Texting past customers from the last 7 days.");
+      void sending.then((out) => {
+        setNotice(out.notice);
+        if (out.merchantId) setMerchantId(out.merchantId);
+      });
+    },
+    [merchantName],
+  );
   const [form, setForm] = useState<{ suggestion: Suggestion; draft: RuleDraft; mode: "approve" | "edit" } | null>(null);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -183,7 +201,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
           (form ? (
             <RuleForm
               key={keyOf(form.suggestion) + form.mode}
-              merchantId={data.merchant.id}
+              merchantId={merchantId}
               initial={form.draft}
               mode={form.mode}
               saving={saving}
@@ -193,7 +211,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
             />
           ) : (
             <LiveScreen
-              merchantId={data.merchant.id}
+              merchantId={merchantId}
               traffic={data.traffic}
               rules={rules}
               onApprove={approveAlert}
@@ -211,7 +229,7 @@ export function MerchantConsole({ data = fakeMerchantData, saveRule = postRule, 
           (form ? (
             <RuleForm
               key={keyOf(form.suggestion) + form.mode}
-              merchantId={data.merchant.id}
+              merchantId={merchantId}
               initial={form.draft}
               mode={form.mode}
               saving={saving}
