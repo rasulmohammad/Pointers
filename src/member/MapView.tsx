@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
@@ -94,31 +94,52 @@ function PinTapAreas({
   );
 }
 
-/** Moves the map to follow the dot, and stops following when the member drags the map. */
+/**
+ * Moves the map to follow the dot. A drag or a pin tap stops it.
+ * Then a "Back to me" button shows: it moves the map to the dot and starts following again.
+ */
 function FollowDot({ position }: { position: GeoPoint | null }) {
   const map = useMap();
-  const following = useRef(true);
+  const [following, setFollowing] = useState(true);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onDrag = () => {
-      following.current = false;
-    };
+    const stop = () => setFollowing(false);
     // A drag or a pin tap means the member looks elsewhere: stop moving the map to the dot.
-    map.on("dragstart", onDrag);
-    map.on(PIN_SELECT, onDrag);
+    map.on("dragstart", stop);
+    map.on(PIN_SELECT, stop);
     return () => {
-      map.off("dragstart", onDrag);
-      map.off(PIN_SELECT, onDrag);
+      map.off("dragstart", stop);
+      map.off(PIN_SELECT, stop);
     };
   }, [map]);
 
   useEffect(() => {
-    if (position && following.current) {
+    if (position && following) {
       map.panTo([position.lat, position.lng], { animate: true });
     }
-  }, [map, position]);
+  }, [map, position, following]);
 
-  return null;
+  // A tap on the button must not also tap or drag the map under it.
+  useEffect(() => {
+    if (button.current) {
+      L.DomEvent.disableClickPropagation(button.current);
+      L.DomEvent.disableScrollPropagation(button.current);
+    }
+  }, [following, position === null]);
+
+  if (following || !position) return null;
+
+  return (
+    <button ref={button} type="button" className="member-map__back" onClick={() => setFollowing(true)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      Back to me
+    </button>
+  );
 }
 
 /**
