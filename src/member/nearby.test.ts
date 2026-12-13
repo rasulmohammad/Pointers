@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakePlacesResponse } from "../../lib/fakes";
 import type { GeoPoint } from "./location";
-import { MAX_LIST_ROWS, computeNearby, pushHistory, shouldAutoStart, toPlaceCardData, visibleRows, whichPlaceChoices } from "./nearby";
+import { MAX_LIST_ROWS, computeNearby, pushHistory, shouldAutoStart, toPlaceCardData, visibleRows, whichPlaceChoices, placesToDraw } from "./nearby";
 
 const { places, cards } = fakePlacesResponse;
 
@@ -119,5 +119,20 @@ describe("shouldAutoStart", () => {
     expect(shouldAutoStart({ locationOptIn: true, status: "asking" })).toBe(false);
     expect(shouldAutoStart({ locationOptIn: true, status: "live" })).toBe(false);
     expect(shouldAutoStart({ locationOptIn: true, status: "error" })).toBe(false);
+  });
+});
+
+describe("placesToDraw", () => {
+  const top = { id: "top", top: true, lat: 40.741869, lng: -74.004713 };
+  const sameSpot = { id: "same", top: false, lat: 40.741869, lng: -74.004713 };
+  const tenMetres = { id: "ten", top: false, lat: 40.741869 + 0.00009, lng: -74.004713 };
+  const nextBlock = { id: "far", top: false, lat: 40.7428, lng: -74.0047 };
+
+  it("hides places under the red pin of the top place", () => {
+    expect(placesToDraw([sameSpot, top, tenMetres, nextBlock]).map((p) => p.id)).toEqual(["top", "far"]);
+  });
+  it("draws every place when there is no top place", () => {
+    const places = [{ ...top, top: false }, sameSpot, nextBlock];
+    expect(placesToDraw(places)).toHaveLength(3);
   });
 });

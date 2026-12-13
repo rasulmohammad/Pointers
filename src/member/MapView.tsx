@@ -6,6 +6,7 @@ import { LOCATION_MARK_SIZE, locationMarkHtml } from "../ui/LocationMark";
 import { TOP_PLACE_MARK_HEIGHT, TOP_PLACE_MARK_WIDTH, topPlaceMarkHtml } from "../ui/TopPlaceMark";
 import { VectorBaseMap } from "../ui/VectorBaseMap";
 import type { GeoPoint } from "./location";
+import { placesToDraw } from "./nearby";
 import "./member.css";
 
 // Chelsea Market. The map starts here before the first position arrives.
@@ -251,6 +252,7 @@ export function MapView({
   bottomInset = 0,
 }: MapViewProps) {
   const c = useMapColors();
+  const drawn = useMemo(() => placesToDraw(places), [places]);
   return (
     <MapContainer
       center={position ? [position.lat, position.lng] : START_CENTER}
@@ -262,7 +264,7 @@ export function MapView({
       <VectorBaseMap />
       {/* Visible pins. The small circles take no taps: the tap areas below do.
           The red pin of the top place is taller than its tap area, so the pin itself takes taps too. */}
-      {places.map((p) =>
+      {drawn.map((p) =>
         p.top ? (
           <Marker
             key={p.id}
@@ -292,7 +294,7 @@ export function MapView({
           />
         ),
       )}
-      <PinTapAreas places={places} fill={c.bg} onSelectPlace={onSelectPlace} />
+      <PinTapAreas places={drawn} fill={c.bg} onSelectPlace={onSelectPlace} />
       {position && (
         <>
           <Circle

@@ -2,7 +2,7 @@
 // It uses the position timestamp as "now", so a replay gives the same list as the live walk.
 
 import type { Card, PlaceWithRewards } from "../../lib/contract";
-import { walkingHeading } from "../lib/geo";
+import { walkingDistance, walkingHeading } from "../lib/geo";
 import { rankPlaces, type RankedPlace } from "../lib/ranking";
 import type { PlaceCardData } from "../ui/components";
 import type { GeoPoint } from "./location";
@@ -104,4 +104,17 @@ export function whichPlaceChoices(ranked: readonly RankedPlace[], here: GeoPoint
  */
 export function shouldAutoStart(i: { locationOptIn: boolean; status: LocationStatus }): boolean {
   return i.locationOptIn && i.status === "idle";
+}
+
+/**
+ * Places this close to the top place are not drawn on the map: they would sit under the red pin.
+ * Many places share one address, for example about 30 places in Chelsea Market. They stay in the list.
+ */
+const UNDER_PIN_METRES = 15;
+
+/** The places to draw: all of them, except the ones under the red pin of the top place. */
+export function placesToDraw<T extends { top: boolean; lat: number; lng: number }>(places: readonly T[]): readonly T[] {
+  const top = places.find((p) => p.top);
+  if (!top) return places;
+  return places.filter((p) => p.top || walkingDistance(p, top) > UNDER_PIN_METRES);
 }
