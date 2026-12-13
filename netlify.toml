@@ -5,3 +5,14 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# The merchant console is part of the single page app. A reload on /merchant must not return 404.
+[[redirects]]
+  from = "/merchant"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/merchant/*"
+  to = "/index.html"
+  status = 200
