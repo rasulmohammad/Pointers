@@ -1,6 +1,6 @@
 # Member app: Bilt layer (Bilt member MCP)
 
-Owner: Diana. Status: step 1 and 1b done (Sat 10 p.m.). Step 2 design below, approved by Diana ("get it done"). The bridge folder waits for Rasul.
+Owner: Diana. Status: step 1 and 1b done (Sat 10 p.m.). Step 2 design below, approved by Diana. Server parts build on Rasul's PR #28 (no separate bridge).
 Source: Diana's handoff "Adding the Bilt layer to what we've built" (Sat Dec 12, evening), the Bilt track guide PDF, and https://mcp.bilt.com/docs.
 Related: Rasul owns the landing page and app sign-in. This task does not build app sign-in.
 
@@ -12,12 +12,12 @@ We pitch the app as an extension of Bilt Neighborhood OS, close to Bilt's "Dinin
 
 ## Golden path, version 2 (from the step 1 results)
 
-1. **Connect Bilt.** The member signs in on the laptop bridge. The app shows tier, points and points to the next tier (`get_loyalty_user`).
-2. **Real partners and rates.** Every few minutes, the bridge calls `omnisearch` with the position and `categories:["DINING"]`. Each Bilt result gives `is_dining_partner` and the real points rate ("3X"). The app matches each result to our place list by name. When Bilt is connected, the Bilt rate replaces our file rate.
+1. **Connect Bilt.** The member signs in with Bilt (Rasul's sign-in, on the laptop). The app shows tier, points and points to the next tier (`get_loyalty_user`).
+2. **Real partners and rates.** Every few minutes, our function calls `omnisearch` with the position and `categories:["DINING"]`. Each Bilt result gives `is_dining_partner` and the real points rate ("3X"). The app matches each result to our place list by name. When Bilt is connected, the Bilt rate replaces our file rate.
 3. **Taste.** The profile comes from the member's past bookings (`get_latest_reservations`, cuisine from `get_restaurant_by_name`). If the member has a Bilt Card, card transactions add to it. Without both, the app uses no profile (same ranking as today).
-4. **Open table.** For the top partner ahead that books in the app (`booking.how: "in_app"`), the bridge calls `get_reservation_availability` for the next 2 hours.
+4. **Open table.** For the top partner ahead that books in the app (`booking.how: "in_app"`), our function calls `get_reservation_availability` for the next 2 hours.
 5. **Nudge.** "St Tropez, 3X points, table for 2 at 10:00 p.m."
-6. **Book.** The member taps Book. A confirm screen shows place, date, time and party size. Only after "Confirm" does the bridge call `make_reservation` (platform, party size, date, time, `merchant_catalog_id`, `type_id`). Test bookings are cancelled after.
+6. **Book.** The member taps Book. A confirm screen shows place, date, time and party size. Only after "Confirm" does our function call `make_reservation` (platform, party size, date, time, `merchant_catalog_id`, `type_id`). Test bookings are cancelled after.
 7. **Confirmation.** `get_latest_reservations` shows the booking, with points and tier.
 
 Cut for now: Bilt Checkout (merchant unknown, and it cannot link to a reservation). We list it under "What is missing".
@@ -164,38 +164,36 @@ Step 1 questions: 2 = item 13. 3, 4 = items 9, 11 (no card). 5 = item 12. 6 = it
 
 ### Rules (unchanged)
 
-- Additive and optional. When the bridge does not answer, the app works as today. No new env variable: the app checks the bridge at `http://127.0.0.1:8787/bilt/status` and hides Bilt parts when it fails.
+- Additive and optional. When the member is not signed in with Bilt, or a Bilt function fails, the app works as today.
 - Profile, not raw data. Raw transactions and reservations are not stored.
 - Optional ranking input: done (`RankContext.profile`, commit 7290112). With no profile, the output is the same as today. A test proves it.
 - Do not call the MCP on each GPS update. One `omnisearch` for each 150 m moved or each 3 minutes. Cache results.
 
-### Bridge (`bridge/`, needs Rasul's OK)
+### Server: use Rasul's Bilt sign-in (PR #28), no separate bridge
 
-A small Node program on the demo laptop. No new package: Node 22 `http`, `crypto` and `fetch`. Run with `node bridge/server.ts`, like `scripts/photon-test-text.ts`.
+Rasul's PR #28 (branch `t3/947e5ea0`, open Sat 10:15 p.m.) already has:
 
-- Sign-in: OAuth PKCE with client `hackathon-connector`. It opens the Bilt sign-in page. The return goes to `http://127.0.0.1:45454/callback`. Tokens stay in memory only. The bridge refreshes the access token before 15 minutes. After a restart, the member signs in again.
-- MCP: JSON-RPC over HTTP POST to `https://mcp.bilt.com/mcp` (`initialize`, then `tools/call`). Parse the text result with `JSON.parse`. Drop `model_guidance`.
-- Port 8787, bound to 127.0.0.1 only. CORS allows only the app origins (`http://localhost:5173` and the Netlify URL).
-- A shared secret header on every call, from a local `.env` (`BILT_BRIDGE_SECRET`). Needs the team's OK for the variable name.
-- Rate guard: at most 30 MCP calls each minute. On `[RATE_LIMITED]`, wait `retry_after_seconds`.
+- Sign in with Bilt: OAuth PKCE (`/api/bilt/login`, `/callback`). The app runs with `netlify dev --port 45454`, so the Bilt return reaches our own function.
+- Tokens on the server, encrypted (`BILT_TOKEN_KEY`). Session cookie. Member id `web_bilt_<sub>`.
+- `lib/bilt/mcp.ts`: `McpClient` with `initialize`, `listTools`, `callTool`.
+- Token refresh inside `syncMember` (`lib/bilt/server.ts`).
+- A read-only sync of up to 20 tools into `bilt_snapshot`. `GET /api/me`, `POST /api/me/refresh`, `GET /api/me/context`.
+- `/account` page. "Try the demo account" with fake data. `FAKE_BILT=true` uses fixtures.
+- `SCOPE.md` now puts real Bilt member data in scope.
 
-Endpoints (app-shaped, not MCP-shaped):
+What the golden path still needs on the server (request to Rasul, `lib/bilt/**` and `netlify/functions/**` are his):
 
-| Endpoint | MCP calls | Returns |
-| --- | --- | --- |
-| `GET /bilt/status` | none | `{ connected, signInUrl? }` |
-| `POST /bilt/connect` | none | Opens sign-in. Returns when signed in. |
-| `GET /bilt/member` | `get_loyalty_user` | `{ tier, points, nextTier, pointsToNextTier }` |
-| `GET /bilt/nearby?lat&lng` | `omnisearch` | `[{ catalogId, name, street, distanceMiles, isPartner, pointsRate, bookingHow }]` |
-| `GET /bilt/profile` | `get_latest_reservations`, `get_restaurant_by_name` | `MemberProfile` (cuisine affinity only) |
-| `GET /bilt/availability?catalogId&party&from&to` | `get_reservation_availability` | `{ bookable, slots: [{ time, date, platform, typeId }] }` |
-| `POST /bilt/book` | `make_reservation` | `{ success, errorCode? }`. Needs `confirm: true` in the body, set only by the confirm screen. |
+1. A helper that gives a fresh access token for a member: take the refresh part out of `syncMember`, for example `memberMcp(memberId)`.
+2. `GET /api/bilt/nearby?lat&lng`: calls `omnisearch` with `categories:["DINING"]`, `latitude`, `longitude`, `page_size: 20`. Returns the raw `merchants` array (the app parses it with `toBiltVenue`). Fake mode: fixture merchants.
+3. `GET /api/bilt/availability?catalogId&party&from&to`: calls `get_reservation_availability`. Fake mode: fixture slots.
+4. `POST /api/bilt/book`: calls `make_reservation` only when the body has `confirm: true`. Logs each call. Fake mode: a fake success, never a real call. This is the only write tool the app may call.
+5. The sync must include `get_loyalty_user` and `get_latest_reservations`, so the app can show tier and build the taste profile from `/api/me/context`.
 
-Position note: `/bilt/nearby` sends the position from the app to the bridge on the same laptop, and the bridge sends it to Bilt. This is a change from "no position leaves the phone". The app must say "Bilt search uses your location" on the Connect screen.
+Position note: `/api/bilt/nearby` sends the member's position to our function on the laptop, and the function sends it to Bilt. This changes "no position leaves the phone". The Connect step must say "Bilt search uses your location".
 
 ### App (`src/member/**`, Diana's files)
 
-- `bilt/client.ts`: calls the bridge. Every call has a 3-second timeout. A failure gives "not connected".
+- `bilt/client.ts`: calls `/api/me/context` and the three `/api/bilt/*` functions. Every call has a 3-second timeout. A failure gives "not connected".
 - `bilt/match.ts`: matches Bilt results to our places by name (lower case, drop "the", "nyc", "salumeria" style suffixes, partial match on the first word or two) and by street. Vitest with the 11 partner names from step 1b.
 - `bilt/useBilt.ts`: status, member, nearby (with the move and time rules), profile.
 - Bilt rates replace file rates in `nearby.ts` when connected. Places that Bilt marks as not partners lose their file rate.
@@ -204,21 +202,21 @@ Position note: `/bilt/nearby` sends the position from the app to the bridge on t
 
 ### Demo
 
-- Run the app at `http://localhost:5173` on the laptop, with the bridge. Use a replay of the recorded walk. The phone walk video stays as it is.
+- Run the app with `netlify dev --port 45454` on the laptop, signed in with Bilt. Use a replay of the recorded walk. The phone walk video stays as it is.
 - Before the demo, pick a place with `booking_method: "api"` (St Tropez, Serafina Meatpacking). Book for 2, then cancel at once in the Bilt app.
 
 ### Order
 
-1. `bilt/match.ts` and tests (no bridge needed).
-2. `bilt/client.ts` and `useBilt.ts` against a fake bridge built from `samples/bilt/` shapes.
-3. Bridge, after Rasul's OK.
+1. Done: `bilt/match.ts` and tests (commit 263ee78).
+2. `bilt/client.ts` and `useBilt.ts` against the function shapes above, tested with fakes.
+3. Server functions (Rasul, or Diana with Rasul's OK).
 4. Connect card, rates, then the book flow.
 5. End-to-end test on the laptop.
 
 ## Requests
 
 - Rasul (file, change, reason):
-  - A new `bridge/` folder, for the laptop bridge.
+  - The 5 server items under "Server" above (helper, three functions, sync tools).
   - Any new package in `package.json`.
   - Empty variable names in `.env.example` (for example `VITE_BILT_MCP`).
   - `.gitignore`: add `samples/`. Reason: raw MCP outputs hold real personal data, and the repo is public.
