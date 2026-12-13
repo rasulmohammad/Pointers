@@ -23,6 +23,12 @@ const meIcon = L.divIcon({
   iconAnchor: [LOCATION_MARK_SIZE / 2, LOCATION_MARK_SIZE / 2],
 });
 
+/** Pin size in px: the best place right now is larger. */
+const pinRadius = (p: { top: boolean }) => (p.top ? 11 : 7);
+
+/** Tap area around each pin: 22 px radius, a 44 px circle (a fingertip). */
+const TAP_RADIUS = 22;
+
 export interface MapPlace {
   id: string;
   /** Shown in a small label when the pointer is over the pin. */
@@ -100,26 +106,43 @@ export function MapView({ position, places = [], height = 280, onSelectPlace }: 
     >
       {/* Plain base map in the UI's colors: src/ui/mapStyle.ts. */}
       <VectorBaseMap />
+      {/* Visible pins. They take no taps: the tap areas below do. */}
       {places.map((p) => (
         <CircleMarker
           key={p.id}
           center={[p.lat, p.lng]}
-          radius={p.top ? 11 : 7}
+          radius={pinRadius(p)}
           pathOptions={{
             color: p.top ? c.text : c.bg,
             fillColor: p.closed ? c.closed : c.accent,
             weight: 2,
             opacity: 1,
             fillOpacity: 1,
+            interactive: false,
           }}
-          eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
-        >
-          {/* Name label on hover (on touch, Leaflet shows it on tap). Style: .ui-map-tip in src/ui/ui.css. */}
-          <Tooltip direction="top" offset={[0, -(p.top ? 11 : 7) - 4]} opacity={1} className="ui-map-tip">
-            {p.name}
-          </Tooltip>
-        </CircleMarker>
+        />
       ))}
+      {/*
+        Tap areas: an invisible circle around each pin, about a fingertip wide,
+        so a tap on a phone hits the pin as easily as a mouse click.
+        The top place is last, so it wins where two areas overlap.
+      */}
+      {[...places]
+        .sort((a, b) => Number(a.top) - Number(b.top))
+        .map((p) => (
+          <CircleMarker
+            key={`${p.id}-tap`}
+            center={[p.lat, p.lng]}
+            radius={TAP_RADIUS}
+            pathOptions={{ stroke: false, fillColor: c.bg, fillOpacity: 0, className: "member-map__tap" }}
+            eventHandlers={onSelectPlace ? { click: () => onSelectPlace(p.id) } : undefined}
+          >
+            {/* Name label on hover. On a phone, Leaflet shows it on tap. Style: .ui-map-tip in src/ui/ui.css. */}
+            <Tooltip direction="top" offset={[0, -pinRadius(p) - 4]} opacity={1} className="ui-map-tip">
+              {p.name}
+            </Tooltip>
+          </CircleMarker>
+        ))}
       {position && (
         <>
           <Circle

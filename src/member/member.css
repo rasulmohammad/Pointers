@@ -131,3 +131,8 @@
 .member__map .leaflet-control-attribution a {
   color: var(--color-text-muted);
 }
+
+/* Pin tap areas are invisible, but show a pointer on desktop. */
+.member-map__tap {
+  cursor: pointer;
+}
