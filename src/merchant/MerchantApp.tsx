@@ -36,7 +36,6 @@ export function MerchantApp() {
         merchantDetail={data.detail}
         onBilt={() => navigate("/")}
         onDemo={() => navigate("/")}
-        onCode={() => navigate("/")}
         biltAvailable
       />
     );

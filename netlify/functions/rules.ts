@@ -1,10 +1,14 @@
 import { getDatabase } from "@netlify/database";
 import type { ErrorResponse, OfferRule, RulesResponse } from "../../lib/contract";
+import { refuseOnPublicSite } from "../../lib/local-only";
 import { validateRule } from "../../lib/validate-rule";
 
 // POST /api/rules. Saves an offer rule.
+// Works only under `netlify dev`: the route has no sign-in, so the deployed site refuses it.
 // The daily limit is stored here. The event function applies it.
 export default async (req: Request): Promise<Response> => {
+  const refused = refuseOnPublicSite();
+  if (refused) return refused;
   if (req.method !== "POST") {
     return Response.json({ error: "use POST" } satisfies ErrorResponse, { status: 405 });
   }

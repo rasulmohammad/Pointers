@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RulesResponse } from "../../lib/contract";
 
 // Stub database: records each query and returns what the test sets.
@@ -31,11 +31,20 @@ const post = (body: unknown) =>
   rules(new Request("http://localhost/api/rules", { method: "POST", body: JSON.stringify(body) }));
 
 beforeEach(() => {
+  vi.stubEnv("NETLIFY_DEV", "true");
   db.calls = [];
   db.result = () => [{ ...good, id: "r-1", status: "active", created_at: "2026-12-12T20:00:00Z" }];
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("rules function", () => {
+  it("refuses every call on the deployed site and does not touch the database", async () => {
+    vi.stubEnv("NETLIFY_DEV", "");
+    expect((await post(good)).status).toBe(403);
+    expect(db.calls).toHaveLength(0);
+  });
+
   it("inserts the rule and returns the saved row", async () => {
     const res = await post(good);
     expect(res.status).toBe(201);

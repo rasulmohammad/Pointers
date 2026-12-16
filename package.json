@@ -14,8 +14,7 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "photon:test": "node --env-file=.env scripts/photon-test-text.ts",
     "photon:webhook": "node --env-file=.env scripts/photon-register-webhook.ts",
-    "bilt:capture": "sh -c 'set -a; [ -f .env ] && . ./.env; set +a; exec vite-node scripts/bilt-capture.ts'",
-    "bilt:vault": "sh -c 'set -a; [ -f .env ] && . ./.env; set +a; exec vite-node scripts/bilt-vault.ts \"$@\"' --"
+    "bilt:capture": "sh -c 'set -a; [ -f .env ] && . ./.env; set +a; exec vite-node scripts/bilt-capture.ts'"
   },
   "dependencies": {
     "@google/genai": "3.9.0",

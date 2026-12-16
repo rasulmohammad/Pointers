@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import blast from "../functions/merchant-blast";
 
 // Fake mode is the default (FAKE_PLACES and FAKE_PHOTON are not "false"). No text goes out.
@@ -23,7 +23,17 @@ const post = (body: unknown, headers: Record<string, string> = { origin: ORIGIN 
     }),
   );
 
+beforeEach(() => vi.stubEnv("NETLIFY_DEV", "true"));
+afterEach(() => vi.unstubAllEnvs());
+
 describe("merchant blast function (fakes)", () => {
+  it("refuses every call on the deployed site", async () => {
+    vi.stubEnv("NETLIFY_DEV", "");
+    const res = await post(good);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "this is off on the public demo" });
+  });
+
   it("returns counts in the contract shape", async () => {
     const res = await post(good);
     expect(res.status).toBe(200);

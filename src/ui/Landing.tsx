@@ -8,8 +8,6 @@ import "./landing.css";
 export interface LandingProps {
   onBilt(): void;
   onDemo(): void;
-  /** Opens the code sign-in, which opens a saved copy of real Bilt data. Shown when Bilt is not available. */
-  onCode(): void;
   /** False when the app does not run on the local demo laptop (Bilt accepts only that redirect). */
   biltAvailable: boolean;
   busy?: boolean;
@@ -35,7 +33,6 @@ const ROLES: { id: LandingRole; label: string }[] = [
 export function Landing({
   onBilt,
   onDemo,
-  onCode,
   biltAvailable,
   busy = false,
   error,
@@ -117,14 +114,7 @@ export function Landing({
               Continue with Bilt
             </Button>
           ) : (
-            <>
-              <Button block onClick={onCode} disabled={busy}>
-                Sign in with your code
-              </Button>
-              <p className="landing__caption landing__note">
-                Bilt sign-in works only on the local app. Your code opens a saved copy of your Bilt data.
-              </p>
-            </>
+            <p className="landing__caption landing__note">Bilt sign-in works only on the local app.</p>
           )}
           <Button block variant="secondary" onClick={onDemo} disabled={busy}>
             Try the demo account
