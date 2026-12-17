@@ -4,7 +4,7 @@ import { LiveRewardsSettings, maskPhone, type LiveRewardsState } from "./LiveRew
 
 const noop = () => {};
 
-function render(state: LiveRewardsState, locationBlocked = false) {
+function render(state: LiveRewardsState, locationBlocked = false, textsAvailable = true) {
   return renderToStaticMarkup(
     <LiveRewardsSettings
       name="Sam"
@@ -15,6 +15,7 @@ function render(state: LiveRewardsState, locationBlocked = false) {
       onBack={noop}
       onLogOut={noop}
       locationBlocked={locationBlocked}
+      textsAvailable={textsAvailable}
     />,
   );
 }
@@ -52,6 +53,14 @@ describe("LiveRewardsSettings", () => {
     expect(html).toContain("•••• 0123");
     expect(html).toContain(">Turn off</button>");
     expect(html).not.toContain("Live rewards are on.");
+  });
+
+  it("public site: no text messages row and no phone field", () => {
+    const html = render({ location: "allowed", phone: null, phoneAsked: false }, false, false);
+    expect(html).not.toContain("Text messages");
+    expect(html).not.toContain("Add phone");
+    expect(html).not.toContain("texts");
+    expect(html).toContain("Live rewards are on.");
   });
 
   it("blocked: shows the browser settings help", () => {

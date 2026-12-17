@@ -25,6 +25,16 @@ describe("live rewards store", () => {
     expect(loadLiveRewards("web_b", s).location).toBe("unasked");
   });
 
+  it("needs location only on the public site, and ignores a number saved earlier", () => {
+    const s = memoryStorage();
+    saveLiveRewards("web_a", { location: "allowed", phone: "+12125550123", phoneAsked: true }, s);
+    const live = loadLiveRewards("web_a", s, false);
+    expect(live.phone).toBeNull();
+    expect(isLiveRewardsOn(live, false)).toBe(true);
+    expect(isLiveRewardsOn(live, true)).toBe(false);
+    expect(isLiveRewardsOn({ ...live, location: "declined" }, false)).toBe(false);
+  });
+
   it("survives bad JSON", () => {
     const s = memoryStorage();
     s.setItem("pointers.member.live.v1.web_a", "{");

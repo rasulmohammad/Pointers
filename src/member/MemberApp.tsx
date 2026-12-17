@@ -9,7 +9,7 @@ import { merchantData } from "../merchant/session";
 import { Landing, type LandingRole } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
-import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
+import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, TEXTS_AVAILABLE, type Account } from "./authStore";
 import { DestinationScreen } from "./DestinationScreen";
 import { legacyCleanup } from "./legacyCleanup";
 import { resyncOptIn, saveMemberOptIn } from "./memberApi";
@@ -119,6 +119,12 @@ export function MemberApp() {
     update({ location: "allowed" }, live.phone != null);
   };
 
+  // The covered area is small, so a visitor far from it needs the place search.
+  const searchInstead = () => {
+    location.stop();
+    update({ location: "declined" });
+  };
+
   // After sign-in, start at the location step, also when the address is still /account from an earlier visit.
   const leaveAccountPath = () => {
     window.history.replaceState(null, "", "/");
@@ -213,7 +219,7 @@ export function MemberApp() {
     );
   }
 
-  if (live.location === "allowed" && !live.phoneAsked) {
+  if (TEXTS_AVAILABLE && live.location === "allowed" && !live.phoneAsked) {
     return (
       <main className="member">
         <PhoneOptIn
@@ -233,6 +239,7 @@ export function MemberApp() {
           locationBlocked={location.error?.kind === "denied"}
           onAllowLocation={allowLocation}
           onAddPhone={(phone) => update({ phone, phoneAsked: true }, true)}
+          textsAvailable={TEXTS_AVAILABLE}
           onTurnOffTexts={() => update({ phone: null }, true)}
           onBack={() => setSettingsOpen(false)}
           onLogOut={() => void logOut()}
@@ -246,7 +253,13 @@ export function MemberApp() {
   return (
     <>
       {isLiveRewardsOn(live) ? (
-        <NearbyScreen places={places} setup={LIVE_SETUP} location={location} onChangeCards={openSettings} />
+        <NearbyScreen
+          places={places}
+          setup={LIVE_SETUP}
+          location={location}
+          onChangeCards={openSettings}
+          onSearchInstead={TEXTS_AVAILABLE ? undefined : searchInstead}
+        />
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}

@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { Button, PlaceListSkeleton } from "../ui/components";
 import { LoadError, NothingNearby } from "../ui/states";
+import { TEXTS_AVAILABLE } from "./authStore";
 import { setManualPosition } from "./location";
 import { MapView, type MapPlace } from "./MapView";
 import { PlaceList, rowDomId } from "./PlaceList";
@@ -127,7 +128,7 @@ export function DestinationScreen({ places, onOpenSettings }: DestinationScreenP
           <div className="destination__banner">
             <div className="destination__banner-text">
               <p className="destination__banner-title">Live rewards are off</p>
-              <p className="destination__banner-body">Turn them on to get a text when a reward is ahead.</p>
+              <p className="destination__banner-body">{TEXTS_AVAILABLE ? "Turn them on to get a text when a reward is ahead." : "Turn them on to see rewards near you as you walk."}</p>
             </div>
             <Button className="destination__turn-on" onClick={onOpenSettings}>
               Turn on

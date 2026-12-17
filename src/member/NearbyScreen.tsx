@@ -22,12 +22,14 @@ interface NearbyScreenProps {
   setup: StoredSetup;
   location: LiveLocation;
   onChangeCards: () => void;
+  /** Opens the place search instead of live location. No button when it is not given. */
+  onSearchInstead?: () => void;
 }
 
 const scrollToRow = (id: string) =>
   document.getElementById(rowDomId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyScreenProps) {
+export function NearbyScreen({ places, setup, location, onChangeCards, onSearchInstead }: NearbyScreenProps) {
   const [showClosed, setShowClosed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Counts picks, so the map centers again when the same place is picked twice.
@@ -183,6 +185,12 @@ export function NearbyScreen({ places, setup, location, onChangeCards }: NearbyS
                 <p className="member__message">Your route never leaves your phone.</p>
               )}
             </>
+          )}
+
+          {onSearchInstead && !showSearch && !manualSpot && (
+            <Button variant="secondary" block onClick={onSearchInstead}>
+              Search a place instead
+            </Button>
           )}
 
           {manualSpot && !searchOpen && (
