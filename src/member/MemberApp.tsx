@@ -2,15 +2,14 @@ import "../styles/tokens.css";
 import { useCallback, useEffect, useState } from "react";
 import type { AccountView, AgentContext } from "../../lib/bilt/types";
 import { AccountScreen } from "../account/AccountScreen";
-import { codeLogIn, demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
-import { CodeSignIn } from "../ui/CodeSignIn";
+import { demoLogIn, getContext, getMe, logOutBilt, refreshMe } from "../account/accountApi";
 import { StateBox } from "../ui/states";
 import { openMerchantConsole } from "../merchant/MerchantApp";
 import { merchantData } from "../merchant/session";
 import { Landing, type LandingRole } from "../ui/Landing";
 import { LiveRewardsSettings } from "../ui/LiveRewardsSettings";
 import { LocationAsk, PhoneOptIn } from "../ui/Permissions";
-import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, type Account } from "./authStore";
+import { isLiveRewardsOn, loadLiveRewards, saveLiveRewards, setCurrentMemberId, TEXTS_AVAILABLE, type Account } from "./authStore";
 import { DestinationScreen } from "./DestinationScreen";
 import { legacyCleanup } from "./legacyCleanup";
 import { resyncOptIn, saveMemberOptIn } from "./memberApi";
@@ -66,7 +65,6 @@ export function MemberApp() {
   const [live, setLive] = useState(() => loadLiveRewards(""));
   const [authError, setAuthError] = useState<string | null>(() => takeBiltError());
   const [busy, setBusy] = useState(false);
-  const [codeOpen, setCodeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(onAccountPath);
   const [refreshing, setRefreshing] = useState(false);
@@ -119,6 +117,12 @@ export function MemberApp() {
   const allowLocation = () => {
     location.start();
     update({ location: "allowed" }, live.phone != null);
+  };
+
+  // The covered area is small, so a visitor far from it needs the place search.
+  const searchInstead = () => {
+    location.stop();
+    update({ location: "declined" });
   };
 
   // After sign-in, start at the location step, also when the address is still /account from an earlier visit.
@@ -174,44 +178,11 @@ export function MemberApp() {
         setBusy(false);
       }
     };
-    if (codeOpen) {
-      const startCode = async (phone: string, code: string) => {
-        setBusy(true);
-        setAuthError(null);
-        try {
-          await codeLogIn(phone, code);
-          signedIn(await getMe());
-          leaveAccountPath();
-          setCodeOpen(false);
-        } catch (err) {
-          setAuthError(err instanceof Error ? err.message : "Could not sign in.");
-        } finally {
-          setBusy(false);
-        }
-      };
-      return (
-        <main className="member">
-          <CodeSignIn
-            onSubmit={startCode}
-            onBack={() => {
-              setCodeOpen(false);
-              setAuthError(null);
-            }}
-            busy={busy}
-            error={authError}
-          />
-        </main>
-      );
-    }
     // Landing has its own full-width <main>, so it can use two columns on desktop.
     return (
       <Landing
         onBilt={() => window.location.assign("/api/bilt/login")}
         onDemo={() => void startDemo()}
-        onCode={() => {
-          setAuthError(null);
-          setCodeOpen(true);
-        }}
         biltAvailable={window.location.port === "45454"}
         busy={busy}
         error={authError}
@@ -248,7 +219,7 @@ export function MemberApp() {
     );
   }
 
-  if (live.location === "allowed" && !live.phoneAsked) {
+  if (TEXTS_AVAILABLE && live.location === "allowed" && !live.phoneAsked) {
     return (
       <main className="member">
         <PhoneOptIn
@@ -268,6 +239,7 @@ export function MemberApp() {
           locationBlocked={location.error?.kind === "denied"}
           onAllowLocation={allowLocation}
           onAddPhone={(phone) => update({ phone, phoneAsked: true }, true)}
+          textsAvailable={TEXTS_AVAILABLE}
           onTurnOffTexts={() => update({ phone: null }, true)}
           onBack={() => setSettingsOpen(false)}
           onLogOut={() => void logOut()}
@@ -281,7 +253,13 @@ export function MemberApp() {
   return (
     <>
       {isLiveRewardsOn(live) ? (
-        <NearbyScreen places={places} setup={LIVE_SETUP} location={location} onChangeCards={openSettings} />
+        <NearbyScreen
+          places={places}
+          setup={LIVE_SETUP}
+          location={location}
+          onChangeCards={openSettings}
+          onSearchInstead={TEXTS_AVAILABLE ? undefined : searchInstead}
+        />
       ) : (
         <DestinationScreen places={places} onOpenSettings={openSettings} />
       )}

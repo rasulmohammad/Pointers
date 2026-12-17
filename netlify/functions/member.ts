@@ -1,5 +1,6 @@
 import type { ErrorResponse, MemberOptInResponse } from "../../lib/contract";
 import { handleMemberOptIn, parseMemberOptInRequest } from "../../lib/brain/handlers";
+import { refuseOnPublicSite } from "../../lib/local-only";
 import { checkMemberAccess } from "../../lib/bilt/server";
 import { buildDeps, useFakeData } from "../../lib/brain/runtime";
 
@@ -19,6 +20,11 @@ export default async (req: Request): Promise<Response> => {
 
   const denied = await checkMemberAccess(req, body);
   if (denied) return denied;
+
+  // The public site stores no phone number. An opt-out clears the number, so it always works.
+  const optOut = (body as { opted_in_texts?: unknown } | null)?.opted_in_texts === false;
+  const off = optOut ? null : refuseOnPublicSite();
+  if (off) return off;
 
   if (useFakeData()) {
     const parsed = parseMemberOptInRequest(body);

@@ -15,6 +15,7 @@ afterEach(() => {
 // The member function checks that the session cookie belongs to the member_id in the body.
 let cookie = "";
 beforeEach(async () => {
+  vi.stubEnv("NETLIFY_DEV", "true");
   const bilt = new MemoryBiltRepo();
   await bilt.upsertMember("web_abc");
   cookie = `pointers_session=${await bilt.createSession("web_abc", 60_000)}`;
@@ -82,6 +83,13 @@ describe("member function (fakes)", () => {
   it("refuses a web member without the matching session", async () => {
     expect((await post(good, {})).status).toBe(401);
     expect((await post({ ...good, member_id: "web_someone_else" })).status).toBe(403);
+  });
+  it("refuses a phone number on the public site, but still takes an opt-out", async () => {
+    vi.stubEnv("NETLIFY_DEV", "");
+    const res = await post(good);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "this is off on the public demo" });
+    expect((await post({ member_id: "web_abc", phone: null, opted_in_texts: false })).status).toBe(200);
   });
   it("returns 503 when the database is not reachable", async () => {
     vi.stubEnv("FAKE_PLACES", "false");

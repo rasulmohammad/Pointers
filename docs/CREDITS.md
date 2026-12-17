@@ -12,19 +12,19 @@ Mark: **Verified** means an official source says it. `Guess:` means nobody has c
 | Bilt MCP | No | Sign in with your own Bilt account | Verified (Bilt track guide) |
 | Bilt Checkout | No | Use the staging keys from the Bilt track guide | Verified (Bilt track guide) |
 | Whop | No for sandbox | Sign up at sandbox.whop.com | Verified (Whop brief) |
-| Netlify | Yes, free with coupon | Redeem `NETLIFYNYU2026` | Code from organizers. Redeem steps not verified |
+| Netlify | Yes, free with coupon | Redeem the coupon from the organizers | Code from organizers. Redeem steps not verified |
 | String | Yes | Check your balance, then ask String staff | Credit amount not verified |
 
 ## 1. Netlify (3,000 credits for each builder)
 
-Coupon: `NETLIFYNYU2026`. Value: 3,000 Netlify credits for each builder. The limit is 200 builders. The first 200 people get it, so do this early.
+Coupon: ask the organizers. Value: 3,000 Netlify credits for each builder. The limit is 200 builders. The first 200 people get it, so do this early.
 
 Steps:
 
 1. Sign up or log in at https://app.netlify.com.
 2. Open your team. Go to **Usage & billing**. This page shows your credit balance. Netlify documents this page.
 3. `Guess:` Look for a field named "coupon", "promo code" or "add promotion code" on the billing page. Netlify does not document where to enter a coupon.
-4. Enter `NETLIFYNYU2026`.
+4. Enter the coupon.
 5. Check that the credit balance now shows 3,000 more credits.
 
 If you cannot find the coupon field, ask the Netlify staff at the event. Do not buy credits.

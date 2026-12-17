@@ -2,7 +2,7 @@
 // Saves the member's live rewards choice on the server (POST /api/member).
 // The body has the member id, the phone number and the text opt-in. Never a position.
 
-import { isLiveRewardsOn, type LiveRewardsState } from "./authStore";
+import type { LiveRewardsState } from "./authStore";
 
 export interface MemberOptInBody {
   member_id: string;
@@ -44,7 +44,7 @@ export async function resyncOptIn(
   live: LiveRewardsState,
   save: (body: MemberOptInBody) => Promise<void> = saveMemberOptIn,
 ): Promise<void> {
-  if (!isLiveRewardsOn(live)) return;
+  if (live.location !== "allowed" || live.phone === null) return;
   try {
     await save({ member_id: memberId, phone: live.phone, opted_in_texts: true });
   } catch (err) {
